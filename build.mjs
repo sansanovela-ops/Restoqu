@@ -11,4 +11,5 @@ await build({ ...common, entryPoints: ['src/printer/global.js'], outfile: 'asset
 await build({ ...common, entryPoints: ['src/map/global.js'], outfile: 'assets/peta.js', format: 'iife', target: ['es2020', 'chrome90', 'safari14'] });
 await build({ ...common, entryPoints: ['src/map/peta.css'], outfile: 'assets/peta.css', target: ['chrome90', 'safari14'], loader: { '.png': 'dataurl', '.svg': 'dataurl' } });
 await build({ ...common, entryPoints: ['src/client/styles.css'], outfile: 'assets/app.css', target: ['chrome90', 'safari14'] });
+fs.copyFileSync('node_modules/flowbite/dist/flowbite.min.js', 'assets/flowbite.min.js'); // komponen UI (drawer, dropdown, modal) untuk halaman PHP
 console.log('Build selesai → assets/');

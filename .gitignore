@@ -11,3 +11,7 @@ Thumbs.db
 # Database: tabel dibuat otomatis oleh installer, jangan commit dump SQL
 *.sql
 *.sql.gz
+
+# Foto menu hasil unggahan
+/uploads/menu/*
+!/uploads/menu/.gitkeep

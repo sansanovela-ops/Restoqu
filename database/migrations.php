@@ -260,4 +260,13 @@ return [
         ) {ENGINE}');
         $log[] = '  + tabel pesan antar (pelanggan, alamat, kurir, antar_pesanan, item, log, lokasi kurir)';
     },
+    '004_foto_menu' => function (array &$log) {
+        // Foto menu disimpan terpisah agar sinkronisasi menu dine-in (dine_menu) tidak menghapusnya.
+        mg_create('CREATE TABLE IF NOT EXISTS menu_foto (
+            id_menu VARCHAR(30) NOT NULL PRIMARY KEY,
+            file VARCHAR(120) NOT NULL,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) {ENGINE}');
+        $log[] = '  + tabel menu_foto';
+    },
 ];

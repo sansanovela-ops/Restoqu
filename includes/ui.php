@@ -25,6 +25,7 @@ function app_menu(): array
     if (in_array($role, ['admin', 'manajer'], true)) {
         $antar[] = $item('Pengaturan Antar & Kurir', 'pages/pengaturan_antar.php', '⚙️');
         $antar[] = $item('Data Pelanggan', 'pages/pelanggan.php', '🧑‍🤝‍🧑');
+        $antar[] = $item('Foto Menu', 'pages/menu_foto.php', '📷');
     }
     if ($antar) {
         $menu[] = ['Pesan Antar', $antar];

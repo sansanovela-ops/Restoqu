@@ -1,6 +1,6 @@
 /** Tailwind untuk halaman PHP (staf, kurir, pelanggan, installer). Dibangun ke assets/php.css oleh `npm run build`. */
 module.exports = {
-  content: ['./pages/**/*.php', './pelanggan/**/*.php', './includes/**/*.php', './auth/**/*.php', './install/**/*.php'],
+  content: ['./pages/**/*.php', './pelanggan/**/*.php', './includes/**/*.php', './auth/**/*.php', './install/**/*.php', './node_modules/flowbite/**/*.js'],
   theme: {
     extend: {
       fontFamily: { sans: ['Manrope', 'system-ui', 'sans-serif'] },
@@ -8,5 +8,5 @@ module.exports = {
       colors: { green: { 50: '#FFF7ED', 100: '#FFEDD5', 200: '#FED7AA', 300: '#FDBA74', 400: '#FB923C', 500: '#F97316', 600: '#EA580C', 700: '#C2410C', 800: '#9A3412', 900: '#7C2D12' }, navy: '#172554' },
     },
   },
-  plugins: [],
+  plugins: [require('flowbite/plugin')],
 };
