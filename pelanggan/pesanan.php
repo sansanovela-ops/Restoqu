@@ -36,48 +36,67 @@ if ($id) {
     $alur = ['menunggu', 'diterima', 'dimasak', 'siap', 'diambil', 'diantar', 'terkirim', 'selesai'];
     $pos = array_search($o['status'], $alur, true);
     pelanggan_header('Pesanan ' . $o['no'], 'pesanan');
+    $tahap = [['menunggu', 'Dikirim', '📝'], ['diterima', 'Diterima', '✅'], ['dimasak', 'Dimasak', '🍳'], ['siap', 'Siap', '🛍️'], ['diantar', 'Diantar', '🛵'], ['terkirim', 'Sampai', '🏠']];
+    $posTahap = ['menunggu' => 0, 'diterima' => 1, 'dimasak' => 2, 'siap' => 3, 'diambil' => 4, 'diantar' => 4, 'terkirim' => 5, 'selesai' => 6][$o['status']] ?? -1;
+    $pesanStatus = [
+        'menunggu' => 'Menunggu restoran mengonfirmasi pesanan Anda.', 'diterima' => 'Restoran sudah menerima pesanan Anda.',
+        'dimasak' => 'Pesanan sedang dimasak di dapur.', 'siap' => 'Pesanan siap, menunggu kurir mengambil.',
+        'diambil' => 'Kurir sudah mengambil pesanan Anda.', 'diantar' => 'Kurir sedang menuju alamat Anda.',
+        'terkirim' => 'Pesanan sudah sampai. Konfirmasi bila sudah diterima.', 'selesai' => 'Pesanan selesai. Terima kasih!',
+        'ditolak' => 'Maaf, restoran tidak dapat memproses pesanan ini.', 'batal' => 'Pesanan dibatalkan.',
+    ][$o['status']] ?? '';
     ?>
-    <a href="<?= e(url('pelanggan/pesanan.php')) ?>" class="text-sm font-bold text-orange-700 hover:underline">← Semua pesanan</a>
-    <section class="mt-2 rounded-3xl bg-white p-5 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-2xl font-extrabold text-[#172554]">Pesanan <?= e($o['no']) ?></h1>
-        <?= badge_status($o['status']) ?>
+    <a href="<?= e(url('pelanggan/pesanan.php')) ?>" class="inline-flex items-center gap-1 text-sm font-bold text-orange-700 hover:underline"><?= ikon('kiri', 'h-4 w-4') ?> Semua pesanan</a>
+    <section class="mt-2 overflow-hidden rounded-3xl bg-white shadow-sm">
+      <div class="bg-[#172554] p-5 text-white">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm font-bold text-blue-200">Pesanan <?= e($o['no']) ?> · <?= e(date('d/m/Y H:i', strtotime($o['dibuat_at']))) ?></p>
+          <?= badge_status($o['status']) ?>
+        </div>
+        <h1 class="mt-2 text-xl font-extrabold leading-snug md:text-2xl"><?= e($pesanStatus) ?></h1>
+        <p class="mt-1 text-sm text-blue-100"><?= e(ANTAR_METODE[$o['metode_bayar']] ?? $o['metode_bayar']) ?> ·
+          <b class="<?= $o['status_bayar'] === 'lunas' ? 'text-emerald-300' : 'text-amber-300' ?>"><?= $o['status_bayar'] === 'lunas' ? 'Lunas' : 'Belum dibayar' ?></b> · Total <b><?= e(rupiah($o['total'])) ?></b></p>
       </div>
-      <p class="text-sm text-gray-500"><?= e(date('d/m/Y H:i', strtotime($o['dibuat_at']))) ?> · <?= e(ANTAR_METODE[$o['metode_bayar']] ?? $o['metode_bayar']) ?> ·
-        <b class="<?= $o['status_bayar'] === 'lunas' ? 'text-emerald-700' : 'text-amber-700' ?>"><?= $o['status_bayar'] === 'lunas' ? 'Lunas' : 'Belum dibayar' ?></b></p>
-      <?php if (in_array($o['status'], ['ditolak', 'batal'], true) && $o['alasan'] !== ''): ?>
-        <p class="mt-3 rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-800">Alasan: <?= e($o['alasan']) ?></p>
-      <?php endif; ?>
-      <?php if ($o['metode_bayar'] === 'qris' && $o['status_bayar'] !== 'lunas' && $o['status'] === 'menunggu'): ?>
-        <p class="mt-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">Selesaikan pembayaran QRIS sebesar <b><?= e(rupiah($o['total'])) ?></b>. Restoran memproses pesanan setelah pembayaran terkonfirmasi.</p>
-      <?php endif; ?>
-
-      <?php if ($pos !== false): ?>
-        <ol class="mt-4 grid grid-cols-4 gap-1 text-center text-[11px] font-bold sm:grid-cols-8" aria-label="Tahapan pesanan">
-          <?php foreach ($alur as $i => $st): ?>
-            <li class="rounded-xl px-1 py-2 <?= $i < $pos ? 'bg-orange-100 text-orange-800' : ($i === $pos ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-400') ?>" <?= $i === $pos ? 'aria-current="step"' : '' ?>><?= e(ANTAR_STATUS[$st]) ?></li>
+      <div class="p-5">
+      <?php if ($posTahap >= 0): ?>
+        <ol class="flex items-start" aria-label="Tahapan pesanan">
+          <?php foreach ($tahap as $i => [$st, $lbl, $em]): $done = $i < $posTahap || $posTahap === 6; $now = $i === $posTahap; ?>
+            <li class="relative flex flex-1 flex-col items-center text-center" <?= $now ? 'aria-current="step"' : '' ?>>
+              <?php if ($i > 0): ?><span class="absolute right-1/2 top-5 h-1 w-full -translate-y-1/2 <?= $done || $now ? 'bg-orange-400' : 'bg-gray-200' ?>" aria-hidden="true"></span><?php endif; ?>
+              <span class="relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-lg <?= $done ? 'bg-orange-500 text-white' : ($now ? 'bg-orange-100 ring-4 ring-orange-300 animate-pulse' : 'bg-gray-100 grayscale') ?>"><?= $done ? ikon('cek', 'h-5 w-5') : $em ?></span>
+              <span class="mt-1.5 text-[11px] font-bold <?= $done || $now ? 'text-gray-900' : 'text-gray-400' ?>"><?= e($lbl) ?></span>
+            </li>
           <?php endforeach; ?>
         </ol>
       <?php endif; ?>
 
+      <?php if (in_array($o['status'], ['ditolak', 'batal'], true) && $o['alasan'] !== ''): ?>
+        <p class="mt-4 rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-800">Alasan: <?= e($o['alasan']) ?></p>
+      <?php endif; ?>
+      <?php if ($o['metode_bayar'] === 'qris' && $o['status_bayar'] !== 'lunas' && $o['status'] === 'menunggu'): ?>
+        <p class="mt-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">Selesaikan pembayaran QRIS sebesar <b><?= e(rupiah($o['total'])) ?></b>. Restoran memproses pesanan setelah pembayaran terkonfirmasi.</p>
+      <?php endif; ?>
+
       <?php if ($o['id_kurir'] && in_array($o['status'], ['diterima', 'dimasak', 'siap', 'diambil', 'diantar', 'terkirim'], true)): ?>
-        <div class="mt-4 rounded-2xl bg-indigo-50 p-3 text-sm">
-          🛵 Kurir: <b><?= e($o['nama_kurir'] ?: $o['user_kurir']) ?></b><?= $o['kendaraan'] ? ' · ' . e($o['kendaraan']) . ($o['plat'] ? ' ' . e($o['plat']) : '') : '' ?>
-          <?php if ($o['telepon_kurir'] && in_array($o['status'], ['diambil', 'diantar'], true)): ?> · <a class="font-bold text-indigo-700 underline" href="tel:<?= e($o['telepon_kurir']) ?>">Telepon kurir</a><?php endif; ?>
+        <div class="mt-4 flex items-center gap-3 rounded-2xl bg-indigo-50 p-3">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-xl text-white">🛵</span>
+          <span class="min-w-0 flex-1 text-sm"><b><?= e($o['nama_kurir'] ?: $o['user_kurir']) ?></b><br><span class="text-gray-600">Kurir<?= $o['kendaraan'] ? ' · ' . e($o['kendaraan']) . ($o['plat'] ? ' ' . e($o['plat']) : '') : '' ?></span></span>
+          <?php if ($o['telepon_kurir'] && in_array($o['status'], ['diambil', 'diantar'], true)): ?><a class="flex h-11 w-11 items-center justify-center rounded-full bg-white text-indigo-700 shadow-sm" href="tel:<?= e($o['telepon_kurir']) ?>" aria-label="Telepon kurir"><?= ikon('telepon', 'h-5 w-5') ?></a><?php endif; ?>
         </div>
       <?php endif; ?>
 
       <?php if (in_array($o['status'], ['diambil', 'diantar'], true)): ?>
         <div class="mt-4">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-extrabold">📍 Lacak kurir (live)</h2>
+            <h2 class="flex items-center gap-2 font-extrabold"><span class="relative flex h-2.5 w-2.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500"></span></span> Lacak kurir (live)</h2>
             <button type="button" id="ikuti" class="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700">Ikuti kurir</button>
           </div>
-          <div id="peta" class="rq-map tall" role="region" aria-label="Peta posisi kurir"></div>
+          <div id="peta" class="rq-map tall overflow-hidden rounded-2xl" role="region" aria-label="Peta posisi kurir"></div>
           <p id="lacak-info" class="mt-2 text-sm font-semibold text-gray-700" aria-live="polite"><?= $loc ? 'Memuat posisi kurir…' : 'Menunggu kurir mengaktifkan lokasi…' ?></p>
         </div>
       <?php endif; ?>
 
+      <?php if (array_intersect(['bayar_demo', 'selesai', 'batal'], $aksi)): ?>
       <div class="mt-4 flex flex-wrap gap-2">
         <?php if (in_array('bayar_demo', $aksi, true)): ?>
           <form method="post"><?php csrf_input(); ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="aksi" value="bayar_demo"><button class="btn btn-o">Bayar QRIS (simulasi demo)</button></form>
@@ -89,10 +108,12 @@ if ($id) {
           <form method="post" onsubmit="return confirm('Batalkan pesanan ini?')"><?php csrf_input(); ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="aksi" value="batal"><button class="btn btn-g">Batalkan pesanan</button></form>
         <?php endif; ?>
       </div>
+      <?php endif; ?>
+      </div>
     </section>
 
     <section class="mt-4 rounded-3xl bg-white p-5 shadow-sm">
-      <h2 class="mb-2 font-extrabold">Rincian</h2>
+      <h2 class="mb-2 font-extrabold text-[#172554]">Rincian pesanan</h2>
       <ul class="divide-y divide-orange-50 text-sm">
         <?php foreach ($items as $it): ?>
           <li class="flex justify-between py-2"><span><?= (int)$it['qty'] ?>× <?= e($it['nama']) ?><?= $it['catatan'] !== '' ? ' <span class="text-gray-500">(' . e($it['catatan']) . ')</span>' : '' ?></span><span><?= e(rupiah($it['harga'] * $it['qty'])) ?></span></li>
@@ -110,10 +131,10 @@ if ($id) {
     </section>
 
     <section class="mt-4 rounded-3xl bg-white p-5 shadow-sm">
-      <h2 class="mb-2 font-extrabold">Riwayat status</h2>
-      <ol class="space-y-1 text-sm">
+      <h2 class="mb-3 font-extrabold text-[#172554]">Riwayat status</h2>
+      <ol class="relative ml-2 space-y-3 border-l-2 border-orange-100 pl-5 text-sm">
         <?php foreach ($logs as $l): ?>
-          <li><span class="text-gray-500"><?= e(date('H:i', strtotime($l['waktu']))) ?></span> · <?= e(ANTAR_STATUS[$l['ke']] ?? $l['ke']) ?><?= $l['dari'] === $l['ke'] && $l['catatan'] ? ' — ' . e(str_starts_with($l['catatan'], 'Kurir:') ? 'kurir ditugaskan' : $l['catatan']) : '' ?></li>
+          <li class="relative"><span class="absolute -left-[27px] top-1 h-3 w-3 rounded-full bg-orange-400 ring-4 ring-white"></span><span class="font-bold text-gray-500"><?= e(date('H:i', strtotime($l['waktu']))) ?></span> · <?= e(ANTAR_STATUS[$l['ke']] ?? $l['ke']) ?><?= $l['dari'] === $l['ke'] && $l['catatan'] ? ' — ' . e(str_starts_with($l['catatan'], 'Kurir:') ? 'kurir ditugaskan' : $l['catatan']) : '' ?></li>
         <?php endforeach; ?>
       </ol>
     </section>
@@ -136,18 +157,47 @@ document.getElementById("ikuti").addEventListener("click",function(){l.ikuti();}
 }
 
 $list = antar_list_pelanggan((int)$p['id']);
+$ringkas = [];
+if ($list) {
+    $ids = implode(',', array_map(fn($o) => (int)$o['id'], $list));
+    foreach (db_all("SELECT id_pesanan, GROUP_CONCAT(CONCAT(qty, 'x ', nama) ORDER BY id SEPARATOR ', ') t, SUM(qty) n FROM antar_item WHERE id_pesanan IN ($ids) GROUP BY id_pesanan") as $r) {
+        $ringkas[(int)$r['id_pesanan']] = $r;
+    }
+}
+$aktif = array_values(array_filter($list, fn($o) => in_array($o['status'], ANTAR_AKTIF, true)));
+$lalu = array_values(array_filter($list, fn($o) => !in_array($o['status'], ANTAR_AKTIF, true)));
+$kartu = function (array $o) use ($ringkas) {
+    $r = $ringkas[(int)$o['id']] ?? null;
+    $em = ['menunggu' => '📝', 'diterima' => '✅', 'dimasak' => '🍳', 'siap' => '🛍️', 'diambil' => '🛵', 'diantar' => '🛵', 'terkirim' => '🏠', 'selesai' => '🎉', 'ditolak' => '⛔', 'batal' => '✖️'][$o['status']] ?? '🧾';
+    ?>
+    <a href="<?= e(url('pelanggan/pesanan.php?id=' . (int)$o['id'])) ?>" class="flex items-center gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-orange-50 transition hover:shadow-md">
+      <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-2xl" aria-hidden="true"><?= $em ?></span>
+      <span class="min-w-0 flex-1">
+        <span class="flex flex-wrap items-center gap-x-2"><b class="text-[#172554]"><?= e($o['no']) ?></b><span class="text-xs text-gray-500"><?= e(date('d/m H:i', strtotime($o['dibuat_at']))) ?></span></span>
+        <?php if ($r): ?><span class="block truncate text-sm text-gray-600"><?= e($r['t']) ?></span><?php endif; ?>
+        <span class="mt-1 flex flex-wrap items-center gap-2"><?= badge_status($o['status']) ?><b class="text-sm"><?= e(rupiah($o['total'])) ?></b></span>
+      </span>
+      <?= ikon('kanan', 'h-5 w-5 shrink-0 text-gray-400') ?>
+    </a>
+    <?php
+};
 pelanggan_header('Pesanan Saya', 'pesanan');
 ?>
 <h1 class="mb-3 text-2xl font-extrabold text-[#172554]">Pesanan saya</h1>
 <?php if (!$list): ?>
-  <div class="rounded-3xl bg-white p-6 text-center shadow-sm"><p class="mb-4 text-gray-600">Belum ada pesanan.</p><a class="btn btn-o" href="<?= e(url('pelanggan/index.php')) ?>">Pesan sekarang</a></div>
+  <div class="rounded-3xl bg-white p-8 text-center shadow-sm">
+    <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-orange-100 text-orange-600"><?= ikon('struk', 'h-8 w-8') ?></div>
+    <p class="font-extrabold text-gray-800">Belum ada pesanan</p>
+    <p class="mb-4 text-sm text-gray-500">Pesanan yang Anda buat akan muncul di sini, lengkap dengan pelacakan kurir.</p>
+    <a class="btn btn-o" href="<?= e(url('pelanggan/index.php')) ?>">Pesan sekarang</a>
+  </div>
 <?php endif; ?>
-<div class="space-y-3">
-  <?php foreach ($list as $o): ?>
-    <a href="<?= e(url('pelanggan/pesanan.php?id=' . (int)$o['id'])) ?>" class="flex items-center justify-between gap-3 rounded-3xl bg-white p-4 shadow-sm hover:ring-2 hover:ring-orange-200">
-      <span><b class="text-[#172554]"><?= e($o['no']) ?></b> <span class="text-sm text-gray-500">· <?= e(date('d/m H:i', strtotime($o['dibuat_at']))) ?></span><br><span class="text-sm font-bold"><?= e(rupiah($o['total'])) ?></span></span>
-      <?= badge_status($o['status']) ?>
-    </a>
-  <?php endforeach; ?>
-</div>
-<?php pelanggan_footer($list && array_filter($list, fn($o) => in_array($o['status'], ANTAR_AKTIF, true)) ? antar_poll_js(8000) : '');
+<?php if ($aktif): ?>
+  <h2 class="mb-2 mt-1 text-sm font-extrabold uppercase tracking-wider text-gray-500">Sedang berjalan</h2>
+  <div class="mb-5 space-y-3"><?php foreach ($aktif as $o) $kartu($o); ?></div>
+<?php endif; ?>
+<?php if ($lalu): ?>
+  <h2 class="mb-2 text-sm font-extrabold uppercase tracking-wider text-gray-500">Riwayat</h2>
+  <div class="space-y-3"><?php foreach ($lalu as $o) $kartu($o); ?></div>
+<?php endif; ?>
+<?php pelanggan_footer($aktif ? antar_poll_js(8000) : '');

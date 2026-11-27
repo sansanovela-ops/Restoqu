@@ -23,15 +23,22 @@ function app_menu(): array
         $antar[] = $item('Tugas Pengantaran', 'pages/kurir.php', '🛵');
     }
     if (in_array($role, ['admin', 'manajer'], true)) {
-        $antar[] = $item('Pengaturan Antar & Kurir', 'pages/pengaturan_antar.php', '⚙️');
         $antar[] = $item('Data Pelanggan', 'pages/pelanggan.php', '🧑‍🤝‍🧑');
         $antar[] = $item('Foto Menu', 'pages/menu_foto.php', '📷');
     }
     if ($antar) {
         $menu[] = ['Pesan Antar', $antar];
     }
+    $atur = [];
+    if (in_array($role, ['admin', 'manajer'], true)) {
+        $atur[] = $item('Branding Restoran', 'pages/branding.php', '🎨');
+        $atur[] = $item('Antar & Kurir', 'pages/pengaturan_antar.php', '🛵');
+    }
     if (in_array($role, ['admin', 'manajer', 'kasir', 'dapur', 'pelayan', 'host'], true)) {
-        $menu[] = ['Perangkat', [$item('Pengaturan Printer', 'pages/printer.php', '🖨️')]];
+        $atur[] = $item('Printer Struk', 'pages/printer.php', '🖨️');
+    }
+    if ($atur) {
+        $menu[] = ['Pengaturan', $atur];
     }
     if (in_array($role, ['admin', 'manajer'], true)) {
         $menu[] = ['Laporan', [$item('Laporan Penjualan', 'pages/laporan.php', '📊')]];
@@ -42,64 +49,74 @@ function app_menu(): array
     return $menu;
 }
 
-/** Awal halaman PHP. Variabel opsional: $page_title. */
+/** Awal halaman PHP staf/kurir: sidebar di desktop, laci (drawer) di ponsel. */
 function page_header(string $title): void
 {
     requireLogin();
     $menu = app_menu();
     $nama = $_SESSION['username'] ?? 'Pengguna';
     $peran = ROLES[current_role()] ?? '';
-    $resto = setting('dine.name') ? json_decode((string)setting('dine.name'), true) : 'RESTOQU';
+    $b = brand();
     ?>
 <!DOCTYPE html>
 <html lang="id" class="h-full">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#172554">
-<title><?= e($title) ?> - <?= e(APP_NAME) ?></title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F97316'/%3E%3Ctext x='32' y='46' font-size='40' font-weight='900' text-anchor='middle' fill='white' font-family='sans-serif'%3ER%3C/text%3E%3C/svg%3E">
+<title><?= e($title) ?> - <?= e($b['nama']) ?></title>
+<?= brand_favicon() ?>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(url('assets/php.css')) ?>?v=<?= (int)@filemtime(dirname(__DIR__) . '/assets/php.css') ?>">
+<?= brand_css() ?>
 <style>
-html,body{background:#FFF7ED} body{font-family:'Manrope',system-ui,sans-serif;color:#1F2937}
-:focus-visible{outline:2px solid #EA580C;outline-offset:2px} [x-cloak]{display:none!important}
-@media print{.no-print{display:none!important} body,html{background:#fff!important}}
+html,body{background:#F6F7FB} body{font-family:'Manrope',system-ui,sans-serif;color:#1F2937}
+:focus-visible{outline:2px solid rgb(var(--b-600));outline-offset:2px} [x-cloak]{display:none!important}
+@media print{.no-print{display:none!important} body,html{background:#fff!important} main{margin:0!important}}
 </style>
 </head>
 <body class="h-full">
-<header class="no-print sticky top-0 z-40 bg-[#FFF7ED]/95 px-4 pb-3 pt-3 backdrop-blur sm:px-6 lg:px-8">
-  <div class="mx-auto flex max-w-[1200px] items-center gap-3 rounded-3xl bg-white px-3 py-2.5 shadow-[0_1px_0_#FED7AA] sm:px-4">
-    <a href="<?= e(url(role_home())) ?>" class="flex items-center gap-2.5 pr-1">
-      <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-green-500 text-lg font-extrabold text-white">R</span>
-      <span class="hidden text-[15px] font-extrabold tracking-tight text-[#172554] sm:block"><?= e(is_string($resto) ? $resto : 'RESTOQU') ?> <span class="font-semibold text-gray-500"><?= current_role() === 'kurir' ? 'Kurir' : 'Staf' ?></span></span>
-    </a>
-    <nav class="ml-2 flex flex-1 flex-wrap items-center gap-1" aria-label="Navigasi utama">
-      <?php foreach ($menu as $gi => [$judul, $items]): ?>
-        <div class="relative group">
-          <button type="button" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold <?= array_filter($items, fn($x) => $x['aktif']) ? 'bg-green-600 text-white' : 'text-gray-600 hover:bg-gray-100' ?>" onclick="this.nextElementSibling.classList.toggle('hidden')"><?= e($judul) ?> <span class="text-[10px] opacity-70">▾</span></button>
-          <div class="absolute left-0 z-50 mt-2 hidden w-64 rounded-3xl bg-white p-2 shadow-xl ring-1 ring-black/5">
-            <?php foreach ($items as $it): ?>
-              <a href="<?= e($it['href']) ?>" class="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold <?= $it['aktif'] ? 'bg-green-50 text-green-800' : 'text-gray-700 hover:bg-gray-50' ?>"><span class="w-5 text-center"><?= $it['icon'] ?></span><span class="truncate"><?= e($it['nama']) ?></span></a>
-            <?php endforeach; ?>
-          </div>
-        </div>
-      <?php endforeach; ?>
-    </nav>
-    <div class="relative">
-      <button type="button" class="flex items-center gap-3 rounded-full p-1 pr-2 hover:bg-gray-50" onclick="this.nextElementSibling.classList.toggle('hidden')">
-        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-[#FED7AA] text-sm font-extrabold text-[#7C2D12]"><?= e(strtoupper(substr($nama, 0, 1))) ?></span>
-        <span class="hidden text-left leading-tight md:block"><span class="block text-sm font-bold"><?= e($nama) ?></span><span class="block text-xs text-gray-600"><?= e($peran) ?></span></span>
-      </button>
-      <div class="absolute right-0 z-50 mt-2 hidden w-56 rounded-3xl bg-white p-2 shadow-xl ring-1 ring-black/5">
-        <a href="<?= e(url('pages/ganti_password.php')) ?>" class="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">🔑 Ubah Password</a>
-        <a href="<?= e(url('auth/logout.php')) ?>" class="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-red-50 hover:text-red-700">⎋ Logout</a>
+<!-- Bar atas (ponsel & tablet) -->
+<header class="no-print sticky top-0 z-30 flex items-center gap-3 border-b border-gray-200 bg-white/95 px-3 py-2 backdrop-blur lg:hidden">
+  <button type="button" data-drawer-target="rq-side" data-drawer-toggle="rq-side" aria-controls="rq-side" class="rounded-xl p-2 text-gray-700 hover:bg-gray-100" aria-label="Buka menu">
+    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a href="<?= e(url(role_home())) ?>" class="flex min-w-0 items-center gap-2"><?= brand_mark('h-9 w-9 rounded-xl text-base') ?><span class="truncate font-extrabold text-[#172554]"><?= e($b['nama']) ?></span></a>
+  <span class="ml-auto truncate rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700"><?= e($peran) ?></span>
+</header>
+
+<!-- Sidebar -->
+<aside id="rq-side" class="no-print fixed left-0 top-0 z-40 flex h-screen w-72 -translate-x-full flex-col bg-[#172554] text-white transition-transform lg:translate-x-0" aria-label="Navigasi utama" tabindex="-1">
+  <a href="<?= e(url(role_home())) ?>" class="flex items-center gap-3 px-5 pb-4 pt-5">
+    <?= brand_mark('h-11 w-11 rounded-2xl text-lg') ?>
+    <span class="min-w-0 leading-tight"><span class="block truncate text-[15px] font-extrabold"><?= e($b['nama']) ?></span><span class="block text-xs font-semibold text-blue-200"><?= current_role() === 'kurir' ? 'Aplikasi kurir' : 'Panel staf' ?></span></span>
+  </a>
+  <nav class="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+    <?php foreach ($menu as [$judul, $items]): ?>
+      <div>
+        <p class="px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-blue-300/80"><?= e($judul) ?></p>
+        <ul class="space-y-0.5">
+          <?php foreach ($items as $it): ?>
+            <li><a href="<?= e($it['href']) ?>" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition <?= $it['aktif'] ? 'bg-orange-500 text-white shadow-lg shadow-black/20' : 'text-blue-50/90 hover:bg-white/10' ?>"<?= $it['aktif'] ? ' aria-current="page"' : '' ?>>
+              <span class="w-5 text-center text-base"><?= $it['icon'] ?></span><span class="truncate"><?= e($it['nama']) ?></span></a></li>
+          <?php endforeach; ?>
+        </ul>
       </div>
+    <?php endforeach; ?>
+  </nav>
+  <div class="border-t border-white/10 p-3">
+    <div class="flex items-center gap-3 rounded-2xl bg-white/5 p-2.5">
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-200 text-sm font-extrabold text-orange-900"><?= e(strtoupper(substr($nama, 0, 1))) ?></span>
+      <span class="min-w-0 flex-1 leading-tight"><span class="block truncate text-sm font-bold"><?= e($nama) ?></span><span class="block text-xs text-blue-200"><?= e($peran) ?></span></span>
+    </div>
+    <div class="mt-2 grid grid-cols-2 gap-2">
+      <a href="<?= e(url('pages/ganti_password.php')) ?>" class="rounded-xl bg-white/5 px-3 py-2 text-center text-xs font-bold hover:bg-white/10">🔑 Password</a>
+      <a href="<?= e(url('auth/logout.php')) ?>" class="rounded-xl bg-white/5 px-3 py-2 text-center text-xs font-bold hover:bg-red-500/80">⎋ Keluar</a>
     </div>
   </div>
-</header>
-<main class="pb-16 pt-4"><div class="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
+</aside>
+
+<main class="pb-16 pt-4 lg:ml-72 lg:pt-8"><div class="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
 <?php
     if (current_role() === 'admin' && basename($_SERVER['PHP_SELF'] ?? '') !== 'pembaruan.php') {
         require_once __DIR__ . '/migrator.php';
@@ -110,11 +127,12 @@ html,body{background:#FFF7ED} body{font-family:'Manrope',system-ui,sans-serif;co
     display_flash_message();
 }
 
-function page_footer(): void
+function page_footer(string $extraJs = ''): void
 {
     ?>
 </div></main>
-<script>document.addEventListener('click',function(e){document.querySelectorAll('header .absolute').forEach(function(m){if(!m.parentElement.contains(e.target))m.classList.add('hidden')})});</script>
+<script src="<?= e(url('assets/flowbite.min.js')) ?>?v=<?= (int)@filemtime(dirname(__DIR__) . '/assets/flowbite.min.js') ?>"></script>
+<?= $extraJs ?>
 </body></html>
 <?php
 }

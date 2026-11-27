@@ -65,24 +65,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     redirect('auth/login.php' . ($next !== '' ? '?next=' . rawurlencode($next) : ''));
 }
 csrf_token();
-$nama = json_decode((string)setting('dine.name', '"RESTOQU"'), true);
+$b = brand();
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#172554">
-<title>Masuk - <?= e(APP_NAME) ?></title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F97316'/%3E%3Ctext x='32' y='46' font-size='40' font-weight='900' text-anchor='middle' fill='white' font-family='sans-serif'%3ER%3C/text%3E%3C/svg%3E">
+<title>Masuk staf - <?= e($b['nama']) ?></title>
+<?= brand_favicon() ?>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= e(url('assets/php.css')) ?>?v=<?= (int)@filemtime(dirname(__DIR__) . '/assets/php.css') ?>">
-<style>body{font-family:'Manrope',system-ui,sans-serif;background:linear-gradient(160deg,#172554 0%,#1e3a8a 55%,#F97316 160%);min-height:100vh}</style>
+<?= brand_css() ?>
+<style>body{font-family:'Manrope',system-ui,sans-serif;background:linear-gradient(160deg,#172554 0%,#1e3a8a 55%,rgb(var(--b-500)) 160%);min-height:100vh}</style>
 </head>
 <body class="flex items-center justify-center p-4">
 <div class="w-full max-w-sm rounded-[2rem] bg-white p-8 shadow-2xl">
   <div class="mb-6 text-center">
-    <span class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-500 text-3xl font-extrabold text-white">R</span>
-    <h1 class="text-xl font-extrabold text-[#172554]"><?= e(is_string($nama) ? $nama : 'RESTOQU') ?></h1>
+    <span class="mx-auto mb-3 flex w-fit"><?= brand_mark('h-16 w-16 rounded-2xl text-3xl') ?></span>
+    <h1 class="text-xl font-extrabold text-[#172554]"><?= e($b['nama']) ?></h1>
     <p class="text-sm text-gray-500">Masuk untuk staf restoran &amp; kurir</p>
   </div>
   <?php display_flash_message(); ?>

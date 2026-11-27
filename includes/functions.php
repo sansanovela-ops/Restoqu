@@ -83,6 +83,7 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/brand.php';
 
 // Tangani exception yang tidak tertangkap: log detail, tampilkan pesan ramah di produksi.
 set_exception_handler(function (Throwable $e) {
@@ -273,11 +274,11 @@ function throttled(string $kunci, int $max, int $windowSec): bool
 /** Data kop struk untuk printer (dipakai layar dine-in & halaman PHP). */
 function printer_header(): array
 {
-    $name = json_decode((string)setting('dine.name', '"RESTOQU"'), true);
+    $b = brand();
     return [
-        'name' => is_string($name) && $name !== '' ? $name : 'RESTOQU',
-        'address' => (string)setting('printer.alamat', ''),
-        'phone' => (string)setting('printer.telepon', ''),
+        'name' => $b['nama'],
+        'address' => $b['alamat'],
+        'phone' => $b['telepon'],
         'footer' => (string)setting('printer.footer', 'Terima kasih atas kunjungan Anda'),
     ];
 }

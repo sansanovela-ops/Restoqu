@@ -62,7 +62,7 @@ function shell(path) {
   const extra = (L.antar ? [[L.antar, '🛵', 'Pesan Antar']] : []).concat(L.printer ? [[L.printer, '🖨️', 'Printer']] : []).concat(u && ['admin', 'manajer'].includes(u.role)
     ? [[L.base + 'pages/laporan.php', '📊', 'Laporan'], [L.base + 'pages/users.php', '👤', 'Pengguna']].filter((x, i) => i === 0 || u.role === 'admin') : []);
   return html`<header class="top">
-    <a class="brand" href="#/" title="Beranda"><span class="logo">R</span><b>${store.state.settings.name}</b><small>Dine-In</small></a>
+    <a class="brand" href="#/" title="Beranda">${RQ.brand && RQ.brand.logo ? html`<img class="logo" src="${RQ.brand.logo}" alt="" style="background:#fff;object-fit:contain">` : html`<span class="logo">${(RQ.brand && RQ.brand.initial) || 'R'}</span>`}<b>${store.state.settings.name}</b><small>Dine-In</small></a>
     <nav class="nav">${nav.map(([p, ic, label]) => html`<a href="#/${p}" class="${p === path ? 'on' : ''}"><span>${ic}</span>${label}<em class="nb" data-badge="${p}" hidden></em></a>`)}${extra.map(([h, ic, label]) => html`<a href="${h}"><span>${ic}</span>${label}</a>`)}</nav>
     <div class="top-r"><span id="conn" class="conn"></span><span class="clk" data-clock></span>${u ? html`<span class="who" title="${u.roleLabel}">${u.name}</span><button class="btn ghost sm" id="logout">Keluar</button>` : ''}</div>
   </header><main id="view"></main>`;

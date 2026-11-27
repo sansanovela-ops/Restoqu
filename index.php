@@ -32,6 +32,7 @@ $rq = [
     'pelangganUrl' => $dirUrl . 'pelanggan/index.php',
     'printerUrl' => $staff ? $dirUrl . 'pages/printer.php' : '',
     'printer' => printer_header(),
+    'brand' => ['logo' => brand()['logo'], 'initial' => brand()['inisial']],
 ];
 $ver = max(@filemtime(__DIR__ . '/assets/app.js') ?: 1, @filemtime(__DIR__ . '/assets/app.css') ?: 1);
 session_write_close();
@@ -43,9 +44,10 @@ header('Cache-Control: no-cache');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#172554">
-<title>RESTOQU</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F97316'/%3E%3Ctext x='32' y='46' font-size='40' font-weight='900' text-anchor='middle' fill='white' font-family='sans-serif'%3ER%3C/text%3E%3C/svg%3E">
+<title><?= e(brand()['nama']) ?></title>
+<?= brand_favicon() ?>
 <link rel="stylesheet" href="assets/app.css?v=<?= $ver ?>">
+<?= brand_css() ?>
 </head>
 <body>
 <div id="app"><p style="padding:24px;font-family:system-ui">Memuat…</p></div>

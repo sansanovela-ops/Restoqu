@@ -4,6 +4,7 @@ require_once dirname(__DIR__) . '/includes/ui_pelanggan.php';
 require_once dirname(__DIR__) . '/includes/menu_foto.php';
 
 $set = antar_settings();
+$b = brand();
 $cats = json_decode((string)db_val("SELECT nilai FROM dine_meta WHERE kunci = 'cats'"), true) ?: [];
 $menu = db_all('SELECT id, nama, kategori, harga, emoji, deskripsi, tersedia, prep FROM dine_menu ORDER BY urut, nama');
 $foto = menu_foto_map();
@@ -35,8 +36,9 @@ pelanggan_header('Menu', 'menu');
 <section class="relative mb-4 overflow-hidden rounded-[28px] bg-[#172554] p-5 text-white md:p-7">
   <div class="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-orange-500/30 blur-2xl" aria-hidden="true"></div>
   <div class="absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-amber-400/20 blur-2xl" aria-hidden="true"></div>
-  <p class="relative text-sm font-bold text-orange-300">Pesan antar langsung dari restoran</p>
-  <h1 class="relative mt-1 text-2xl font-extrabold leading-tight md:text-3xl">Lapar? Kami antar ke rumahmu 🛵</h1>
+  <p class="relative text-sm font-bold text-orange-300">Pesan antar langsung dari <?= e($b['nama']) ?></p>
+  <h1 class="relative mt-1 text-2xl font-extrabold leading-tight md:text-3xl"><?= $b['tagline'] !== '' ? e($b['tagline']) : 'Lapar? Kami antar ke rumahmu 🛵' ?></h1>
+  <?php if ($b['jam_buka']): ?><p class="relative mt-1 flex items-center gap-1.5 text-sm text-blue-100"><?= ikon('jam', 'h-4 w-4') ?> <?= e($b['jam_buka']) ?></p><?php endif; ?>
   <div class="relative mt-4 flex flex-wrap gap-2 text-xs font-bold">
     <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5"><?= ikon('motor', 'h-4 w-4') ?> Ongkir <?= e(rupiah($set['ongkir'])) ?></span>
     <?php if ($set['min_order']): ?><span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5"><?= ikon('keranjang', 'h-4 w-4') ?> Min. <?= e(rupiah($set['min_order'])) ?></span><?php endif; ?>
@@ -50,7 +52,7 @@ pelanggan_header('Menu', 'menu');
   <div class="mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900" role="status"><?= ikon('jam', 'h-5 w-5 shrink-0') ?> Layanan pesan antar sedang tutup. Menu tetap bisa dilihat.</div>
 <?php endif; ?>
 
-<div class="sticky top-[72px] z-20 -mx-3 bg-[#FFF7ED]/95 px-3 pb-2 pt-1 backdrop-blur md:top-[80px]">
+<div class="sticky z-20 -mx-3 bg-orange-50/95 px-3 pb-2 pt-2 backdrop-blur" style="top:var(--hh,72px)">
   <label class="relative block">
     <span class="sr-only">Cari menu</span>
     <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-gray-400"><?= ikon('cari', 'h-5 w-5') ?></span>
@@ -79,13 +81,13 @@ pelanggan_header('Menu', 'menu');
           <div class="flex flex-1 flex-col p-3">
             <h3 class="font-extrabold leading-snug"><?= e($m['nama']) ?></h3>
             <?php if ($m['deskripsi'] !== ''): ?><p class="mt-0.5 line-clamp-2 text-xs text-gray-500"><?= e($m['deskripsi']) ?></p><?php endif; ?>
-            <div class="mt-auto flex items-center justify-between gap-2 pt-3">
-              <b class="text-orange-700"><?= e(rupiah($m['harga'])) ?></b>
+            <div class="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pt-3">
+              <b class="whitespace-nowrap text-sm text-orange-700 sm:text-base"><?= e(rupiah($m['harga'])) ?></b>
               <?php if (!$habis): ?>
-                <div class="flex items-center" data-menu="<?= e($m['id']) ?>" data-nama-menu="<?= e($m['nama']) ?>">
-                  <button type="button" data-d="-1" class="<?= $q ? '' : 'hidden' ?> flex h-9 w-9 items-center justify-center rounded-full bg-orange-50 text-orange-700 ring-1 ring-orange-200" aria-label="Kurangi <?= e($m['nama']) ?>"><?= ikon('minus', 'h-4 w-4') ?></button>
-                  <span data-q class="<?= $q ? '' : 'hidden' ?> w-8 text-center font-extrabold" aria-live="polite"><?= $q ?></span>
-                  <button type="button" data-d="1" class="flex h-9 w-9 items-center justify-center rounded-full bg-orange-500 text-white shadow-md shadow-orange-200 hover:bg-orange-600" aria-label="Tambah <?= e($m['nama']) ?>"><?= ikon('plus', 'h-5 w-5') ?></button>
+                <div class="ml-auto flex items-center" data-menu="<?= e($m['id']) ?>" data-nama-menu="<?= e($m['nama']) ?>">
+                  <button type="button" data-d="-1" class="<?= $q ? '' : 'hidden' ?> flex h-8 w-8 items-center justify-center rounded-full bg-orange-50 text-orange-700 ring-1 ring-orange-200" aria-label="Kurangi <?= e($m['nama']) ?>"><?= ikon('minus', 'h-4 w-4') ?></button>
+                  <span data-q class="<?= $q ? '' : 'hidden' ?> w-6 text-center font-extrabold" aria-live="polite"><?= $q ?></span>
+                  <button type="button" data-d="1" class="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-orange-500 text-white shadow-md shadow-orange-200 hover:bg-orange-600" aria-label="Tambah <?= e($m['nama']) ?>"><?= ikon('plus', 'h-5 w-5') ?></button>
                 </div>
               <?php endif; ?>
             </div>

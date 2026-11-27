@@ -34,8 +34,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 pelanggan_header('Masuk', 'masuk');
 ?>
 <section class="mx-auto max-w-md rounded-3xl bg-white p-6 shadow-sm">
-  <h1 class="text-2xl font-extrabold text-[#172554]">Masuk</h1>
-  <p class="mb-5 text-sm text-gray-600">Masuk untuk memesan dan melacak pesanan Anda.</p>
+  <div class="mb-5 text-center"><span class="mx-auto mb-3 flex w-fit"><?= brand_mark('h-16 w-16 rounded-2xl text-2xl') ?></span>
+    <h1 class="text-2xl font-extrabold text-[#172554]">Selamat datang kembali</h1>
+    <p class="text-sm text-gray-600">Masuk untuk memesan dan melacak pesanan Anda.</p></div>
   <form method="post" class="space-y-4">
     <?php csrf_input(); ?>
     <input type="hidden" name="next" value="<?= e(pelanggan_next()) ?>">

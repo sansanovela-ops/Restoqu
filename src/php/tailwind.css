@@ -1,3 +1,9 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Warna tema bawaan (oranye). Ditimpa oleh <style id="rq-brand"> dari includes/brand.php. */
+:root {
+  --b-50: 255 247 237; --b-100: 255 237 213; --b-200: 254 215 170; --b-300: 253 186 116; --b-400: 251 146 60;
+  --b-500: 249 115 22; --b-600: 234 88 12; --b-700: 194 65 12; --b-800: 154 52 18; --b-900: 124 45 18;
+}

@@ -1,0 +1,95 @@
+# CI RESTOQU: cek sintaks PHP, build aset, dan semua tes otomatis setiap push / pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Sintaks PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, gd, mbstring, curl
+          coverage: none
+      - name: php -l semua file
+        run: find . -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Tes mesin dine-in (tanpa database)
+        run: php tests/DineinEngineTest.php
+
+  assets:
+    name: Build aset & tes printer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pastikan assets/ hasil build sudah di-commit
+        run: git diff --stat --exit-code -- assets/ || (echo "::error::Jalankan 'npm run build' lalu commit folder assets/"; exit 1)
+      - name: Tes encoder printer ESC/POS
+        run: node tests/printer.test.mjs
+
+  integrasi:
+    name: Tes pesan antar & HTTP (MySQL)
+    runs-on: ubuntu-latest
+    needs: lint
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DEMO_PW: CiDemo12345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, mbstring, curl
+          coverage: none
+      - name: Tes logika pesan antar
+        env:
+          RQ_TEST_DB: restoqu_test
+          RQ_TEST_HOST: 127.0.0.1
+          RQ_TEST_USER: root
+          RQ_TEST_PASS: root
+        run: php tests/AntarTest.php
+      - name: Pasang aplikasi demo
+        run: |
+          mysql -h127.0.0.1 -uroot -proot -e "CREATE DATABASE restoqu CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          cat > config/local.php <<'PHP'
+          <?php
+          define('DB_HOST', '127.0.0.1');
+          define('DB_USER', 'root');
+          define('DB_PASS', 'root');
+          define('DB_NAME', 'restoqu');
+          define('APP_ENV', 'development');
+          PHP
+          php install/install.php --demo --admin-password="$DEMO_PW"
+      - name: Jalankan server & uji end-to-end lewat HTTP
+        run: |
+          php -S 127.0.0.1:8080 > /tmp/php-server.log 2>&1 &
+          sleep 2
+          RQ_BASE_URL=http://127.0.0.1:8080 RQ_DEMO_PASSWORD="$DEMO_PW" php tests/HttpSmokeTest.php
+      - name: Log server (bila gagal)
+        if: failure()
+        run: cat /tmp/php-server.log

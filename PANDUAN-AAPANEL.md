@@ -22,7 +22,7 @@ Ada dua jalur:
 | Kebutuhan | Keterangan |
 |---|---|
 | VPS + aaPanel | Nginx (bawaan aaPanel) atau Apache/OpenLiteSpeed |
-| PHP | **8.2 atau 8.3** (wajib minimal 8.2) dengan ekstensi `mysqli`, `mbstring`, `json` (biasanya sudah aktif) |
+| PHP | **8.2 atau 8.3** (wajib minimal 8.2) dengan ekstensi `mysqli`, `mbstring`, `json`, dan **`gd`** (untuk logo & foto menu). Cek di App Store → PHP-82 → Setting → Install extensions |
 | Database | MySQL 5.7+/8.0 atau MariaDB 10.4+ |
 | Domain | Contoh `resto.domainanda.com`, A-record mengarah ke IP VPS |
 | File | `restoqu-app.zip` (ada di folder `D:\CLAUDE\RESTOQU`) |
@@ -43,7 +43,7 @@ Ada dua jalur:
 
 1. Di folder situs tadi, klik **Upload** → pilih `restoqu-app.zip`.
 2. Klik kanan zip → **Unzip**. Pastikan hasilnya langsung berisi `index.php`, `pelanggan/`, `pages/`, `api/`, `assets/`, `config/`, … di folder situs. Kalau terbentuk subfolder `restoqu-app/`, pindahkan isinya satu tingkat ke atas.
-3. Klik kanan folder situs → **Permission** → owner **www**, 755, centang *apply to subdirectories*.
+3. Klik kanan folder situs → **Permission** → owner **www**, 755, centang *apply to subdirectories*. Folder `uploads/` (logo & foto menu) harus bisa ditulis oleh user **www**.
 4. Hapus zip setelah diekstrak.
 
 ## 3. Hubungkan database
@@ -94,33 +94,38 @@ location ~ /\.(?!well-known)  { return 404; }
 location ~ ^/(README|PANDUAN|package|build|tailwind|composer).*$ { return 404; }
 location ~ ^/docs/.*\.md$     { return 404; }
 location ~ /_[^/]*\.php$      { return 404; }
+# Folder unggahan (logo & foto menu): hanya gambar, skrip tidak boleh dijalankan
+location ~* ^/uploads/.*\.(php|phtml|phar|pl|py|cgi|sh)$ { return 404; }
 ```
 
 Cek dari browser, keduanya harus **404**:
 - `https://resto.domainanda.com/config/koneksi.php`
 - `https://resto.domainanda.com/includes/antar.php`
+- `https://resto.domainanda.com/uploads/tes.php` (boleh juga 404 karena file tidak ada; yang penting tidak pernah dijalankan)
 
 ## 7. Login pertama dan pengaturan awal
 
 1. Buka `https://resto.domainanda.com/auth/login.php`. Masuk sebagai `admin` dengan password dari langkah 5. Anda **wajib mengganti password** dulu.
-2. **Administrasi → Pengguna**: buat satu akun per orang. Pilih peran sesuai tugasnya (lihat tabel di bawah). Untuk kurir pilih peran **Kurir**.
-3. **Layar Dine-In → Menu, Meja & Pengaturan** (`/#/admin`):
-   - Isi nama restoran, pajak PB1, service, dan pembulatan.
+2. **Pengaturan → Branding Restoran**: unggah **logo**, isi **nama restoran**, slogan, **alamat**, telepon, WhatsApp, email, Instagram, jam buka, lalu pilih **warna tema**. Pratinjau di sebelah kanan menunjukkan tampilan di HP pelanggan dan kop struk. Data ini langsung dipakai di semua halaman dan di kop struk.
+3. **Administrasi → Pengguna**: buat satu akun per orang. Pilih peran sesuai tugasnya (lihat tabel di bawah). Untuk kurir pilih peran **Kurir**.
+4. **Layar Dine-In → Menu, Meja & Pengaturan** (`/#/admin`):
+   - Isi pajak PB1, service, dan pembulatan (nama restoran sudah diatur di Branding).
    - **Matikan "simulasi QRIS"** sebelum menerima pembayaran sungguhan.
    - Sesuaikan menu dan harga. Menu ini dipakai bersama oleh dine-in dan pesan antar.
    - Di QR Meja, isi alamat aplikasi (`https://resto.domainanda.com`), lalu cetak QR untuk tiap meja.
-4. **Pesan Antar → Pengaturan Antar & Kurir**:
+5. **Pesan Antar → Foto Menu**: unggah foto untuk tiap menu (JPG/PNG/WEBP, maks. 4 MB). Foto otomatis dipotong dan dikecilkan.
+6. **Pengaturan → Antar & Kurir**:
    - Centang **Layanan pesan antar BUKA**.
    - Isi ongkir flat, minimal belanja, dan info area (contoh: "Melayani Kec. Kretek, maks. 5 km").
    - **Lokasi restoran**: ketuk peta atau geser pin ke lokasi restoran. Isi **radius antar** (km) bila ingin menolak alamat yang terlalu jauh.
    - Lengkapi kendaraan, plat, dan nomor HP tiap kurir.
    - Peta live tracking memakai Leaflet yang tersimpan di server Anda dengan latar OpenStreetMap, **tanpa Google Maps dan tanpa API key**. Untuk trafik besar, isi alamat server tile sendiri di bagian *Server peta*.
-6. **Perangkat → Pengaturan Printer** (buka di setiap komputer/tablet/HP yang tersambung printer):
+7. **Pengaturan → Printer Struk** (buka di setiap komputer/tablet/HP yang tersambung printer):
    - Pilih koneksi: *Dialog cetak* (printer USB/LAN yang sudah ada driver-nya), *USB langsung*, *Bluetooth (BLE)*, atau *RawBT* (Android, printer Bluetooth klasik).
    - Pilih lebar kertas 58/80 mm, tekan **Tes cetak**, lalu centang cetak otomatis yang diinginkan (struk, tiket dapur, pesanan antar, tiket antrian).
-   - Admin/manajer mengisi kop struk (alamat, telepon, catatan kaki).
-7. **Layar Dine-In → Admin → Meja**: atur **zona/kategori tempat** (Indoor, Outdoor, Halaman Depan, Rooftop, VIP, dll.), lalu pilih zona di setiap meja.
-8. Kalau memakai mode demo: hapus atau nonaktifkan akun demo di **Pengguna** dan **Data Pelanggan** sebelum restoran buka.
+   - Kop struk (nama, alamat, telepon) otomatis dari Branding. Admin/manajer cukup mengisi catatan kaki.
+8. **Layar Dine-In → Admin → Meja**: atur **zona/kategori tempat** (Indoor, Outdoor, Halaman Depan, Rooftop, VIP, dll.), lalu pilih zona di setiap meja.
+9. Kalau memakai mode demo: hapus atau nonaktifkan akun demo di **Pengguna** dan **Data Pelanggan** sebelum restoran buka.
 
 ### Peran dan aksesnya
 
@@ -179,13 +184,15 @@ Database lama **tidak hilang**. Pembaruan hanya menambah tabel pesan antar.
 ## 11. Update versi berikutnya
 
 1. Backup database.
-2. Unggah file baru dan timpa, kecuali `config/local.php`.
+2. Unggah file baru dan timpa, kecuali `config/local.php` dan folder `uploads/`.
 3. Admin → **Pembaruan Database**. Banner kuning akan muncul otomatis bila diperlukan.
 
 ## 12. Masalah umum
 
 | Gejala | Penyebab dan solusi |
 |---|---|
+| Logo/foto gagal diunggah: "Ekstensi PHP GD belum aktif" | Pasang ekstensi **gd** untuk versi PHP situs (App Store → PHP → Setting → Install extensions), lalu restart PHP. |
+| Logo/foto gagal diunggah: "Folder … tidak bisa dibuat" | Owner folder `uploads/` bukan **www** atau tidak bisa ditulis. Atur Permission → owner www, 755. |
 | Halaman putih / error 500 | Pastikan versi PHP situs 8.2/8.3. Lihat Website → situs → Log. Untuk sementara tambahkan `define('APP_ENV','development');` di `config/local.php` agar pesan error tampil, lalu hapus lagi. |
 | "Koneksi database gagal" | Isi `config/local.php` salah, atau user database belum punya hak ke database itu. |
 | Selalu diarahkan ke installer | Skema belum dipasang di database yang dituju. Ulangi langkah 5. |

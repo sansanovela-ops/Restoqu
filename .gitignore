@@ -15,3 +15,5 @@ Thumbs.db
 # Foto menu hasil unggahan
 /uploads/menu/*
 !/uploads/menu/.gitkeep
+/uploads/brand/*
+!/uploads/brand/.gitkeep

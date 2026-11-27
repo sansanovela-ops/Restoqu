@@ -1,11 +1,13 @@
 /** Tailwind untuk halaman PHP (staf, kurir, pelanggan, installer). Dibangun ke assets/php.css oleh `npm run build`. */
+const brand = () => Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => [n, `rgb(var(--b-${n}) / <alpha-value>)`]));
+
 module.exports = {
   content: ['./pages/**/*.php', './pelanggan/**/*.php', './includes/**/*.php', './auth/**/*.php', './install/**/*.php', './node_modules/flowbite/**/*.js'],
   theme: {
     extend: {
       fontFamily: { sans: ['Manrope', 'system-ui', 'sans-serif'] },
-      // Palet "green" dipetakan ke oranye merek RESTOQU (sama seperti konfigurasi CDN lama).
-      colors: { green: { 50: '#FFF7ED', 100: '#FFEDD5', 200: '#FED7AA', 300: '#FDBA74', 400: '#FB923C', 500: '#F97316', 600: '#EA580C', 700: '#C2410C', 800: '#9A3412', 900: '#7C2D12' }, navy: '#172554' },
+      // Palet "green" & "orange" = warna tema dari halaman Branding (variabel CSS --b-50..--b-900, lihat includes/brand.php).
+      colors: { green: brand(), orange: brand(), navy: '#172554' },
     },
   },
   plugins: [require('flowbite/plugin')],

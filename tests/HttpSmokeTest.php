@@ -180,10 +180,25 @@ check($dapur->get('pages/pengaturan_antar.php')->code === 302, 'dapur tidak bisa
 step('Printer & zona meja');
 check($kasir->get('pages/printer.php')->code === 200 && str_contains($kasir->body, 'assets/printer.js'), 'kasir membuka pengaturan printer');
 check($kurir->get('pages/printer.php')->code === 302, 'kurir tidak membuka pengaturan printer');
-$admin->submit('pages/printer.php', ['alamat' => 'Jl. Uji No. 1', 'telepon' => '0274-123', 'footer' => 'Sampai jumpa']);
-check(str_contains($admin->get('index.php')->body, 'Jl. Uji No. 1'), 'kop struk diteruskan ke layar kasir');
-$kasir->submit('pages/printer.php', ['alamat' => 'DIRETAS', 'telepon' => '', 'footer' => '']);
-check(!str_contains($admin->get('index.php')->body, 'DIRETAS'), 'kasir tidak bisa mengubah kop struk');
+$admin->submit('pages/printer.php', ['footer' => 'Sampai jumpa']);
+check(str_contains($admin->get('index.php')->body, 'Sampai jumpa'), 'catatan kaki struk diteruskan ke layar kasir');
+$kasir->submit('pages/printer.php', ['footer' => 'DIRETAS']);
+check(!str_contains($admin->get('index.php')->body, 'DIRETAS'), 'kasir tidak bisa mengubah catatan kaki struk');
+
+step('Branding');
+$brand = ['nama' => 'Resto Uji Branding', 'tagline' => 'Slogan uji', 'alamat' => 'Jl. Uji No. 1', 'telepon' => '0274-123', 'whatsapp' => '081234567890',
+    'email' => 'halo@uji.id', 'instagram' => '@resto.uji', 'website' => '', 'jam_buka' => '10.00 - 22.00', 'warna' => 'biru'];
+check($kasir->get('pages/branding.php')->code === 302, 'kasir tidak bisa membuka branding');
+$admin->submit('pages/branding.php', ['email' => 'bukan-email'] + $brand);
+check($admin->code === 200 && str_contains($admin->body, 'Format email tidak valid'), 'email branding divalidasi');
+$admin->submit('pages/branding.php', $brand);
+check($admin->code === 302, 'branding disimpan');
+check(str_contains($admin->get('index.php')->body, 'Jl. Uji No. 1') && str_contains($admin->body, 'Resto Uji Branding'), 'nama & alamat branding dipakai kop struk/layar kasir');
+$pg = $g->get('pelanggan/index.php')->body;
+check(str_contains($pg, 'Resto Uji Branding') && str_contains($pg, 'Slogan uji') && str_contains($pg, 'wa.me/6281234567890') && str_contains($pg, 'instagram.com/resto.uji'), 'branding tampil di halaman pelanggan');
+check(str_contains($pg, '--b-500:59 130 246'), 'warna tema biru diterapkan');
+$admin->submit('pages/branding.php', ['nama' => 'RESTOQU', 'warna' => 'oranye'] + array_fill_keys(['tagline', 'alamat', 'telepon', 'whatsapp', 'email', 'instagram', 'website', 'jam_buka'], ''));
+
 preg_match('/"csrf":"([a-f0-9]+)"/', $admin->get('index.php')->body, $cm);
 $admin->req('POST', 'api/dispatch.php', json_encode(['action' => ['type' => 'ZONE_UPSERT', 'name' => 'Rooftop Uji', 'icon' => '🌇']]), ['Content-Type: application/json', 'X-CSRF-Token: ' . ($cm[1] ?? '')]);
 check(($admin->data()['ok'] ?? false) === true, 'admin menambah zona lewat API (' . $admin->code . ')');

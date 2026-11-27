@@ -1,7 +1,7 @@
 <?php
 /**
  * Pengaturan printer struk. Pilihan koneksi & auto-cetak disimpan PER PERANGKAT (browser ini),
- * karena printer USB/Bluetooth menempel ke perangkat tertentu. Kop struk (alamat, telepon, catatan kaki) berlaku untuk semua.
+ * karena printer USB/Bluetooth menempel ke perangkat tertentu. Catatan kaki struk berlaku untuk semua; nama, alamat & telepon diambil dari halaman Branding.
  */
 require_once dirname(__DIR__) . '/includes/ui.php';
 requireRole(['admin', 'manajer', 'kasir', 'dapur', 'pelayan', 'host']);
@@ -13,8 +13,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         set_flash_message('error', 'Hanya admin/manajer yang dapat mengubah kop struk.');
     } else {
         $clean = fn($k, $max) => mb_substr(trim(preg_replace('/[\x00-\x1f\x7f]/u', ' ', (string)($_POST[$k] ?? ''))), 0, $max);
-        setting_set('printer.alamat', $clean('alamat', 120), 'printer');
-        setting_set('printer.telepon', $clean('telepon', 30), 'printer');
         setting_set('printer.footer', $clean('footer', 120), 'printer');
         audit_log('printer:kop', 'pengaturan', 'printer');
         set_flash_message('success', 'Kop struk disimpan.');
@@ -80,11 +78,11 @@ $inp = 'mt-1 w-full rounded-2xl border border-gray-200 px-3 py-2.5';
 <section class="mt-5 rounded-3xl bg-white p-6">
   <h2 class="mb-3 text-lg font-extrabold">3. Kop & catatan kaki struk <span class="text-sm font-semibold text-gray-500">(semua perangkat)</span></h2>
   <form method="post" class="grid gap-3 sm:grid-cols-3"><?php csrf_input(); ?>
-    <label class="text-sm font-bold">Alamat<input name="alamat" maxlength="120" value="<?= e($kop['address']) ?>" class="<?= $inp ?>" <?= $bolehKop ? '' : 'disabled' ?>></label>
-    <label class="text-sm font-bold">Telepon<input name="telepon" maxlength="30" value="<?= e($kop['phone']) ?>" class="<?= $inp ?>" <?= $bolehKop ? '' : 'disabled' ?>></label>
+    <div class="rounded-2xl bg-gray-50 p-3 text-sm sm:col-span-2"><b><?= e($kop['name']) ?></b><br><?= e($kop['address'] ?: '— alamat belum diisi —') ?><br><?= e($kop['phone'] ?: '— telepon belum diisi —') ?>
+      <?php if ($bolehKop): ?><br><a class="font-bold text-green-700 hover:underline" href="<?= e(url('pages/branding.php')) ?>">Ubah di halaman Branding →</a><?php endif; ?></div>
     <label class="text-sm font-bold">Catatan kaki<input name="footer" maxlength="120" value="<?= e($kop['footer']) ?>" class="<?= $inp ?>" <?= $bolehKop ? '' : 'disabled' ?>></label>
-    <p class="text-xs text-gray-500 sm:col-span-3">Nama restoran mengikuti Admin dine-in → Pengaturan. Emoji tidak dicetak oleh printer thermal.</p>
-    <?php if ($bolehKop): ?><button class="rounded-full bg-green-600 px-5 py-2.5 font-extrabold text-white sm:col-span-3 sm:justify-self-start">Simpan kop struk</button><?php endif; ?>
+    <p class="text-xs text-gray-500 sm:col-span-3">Kop struk (nama, alamat, telepon) mengikuti halaman Branding. Emoji tidak dicetak oleh printer thermal.</p>
+    <?php if ($bolehKop): ?><button class="rounded-full bg-green-600 px-5 py-2.5 font-extrabold text-white sm:col-span-3 sm:justify-self-start">Simpan catatan kaki</button><?php endif; ?>
   </form>
 </section>
 

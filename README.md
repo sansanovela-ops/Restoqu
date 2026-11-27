@@ -9,8 +9,9 @@
 ![Tanpa Google Maps](https://img.shields.io/badge/Peta-Leaflet%20%2B%20OpenStreetMap-199900?logo=leaflet&logoColor=white)
 ![Printer](https://img.shields.io/badge/Printer-USB%20%7C%20Bluetooth-F97316)
 ![aaPanel](https://img.shields.io/badge/Deploy-aaPanel%20%2F%20hosting%20PHP-20a53a)
+[![CI](https://github.com/sansanovela-ops/restoqu/actions/workflows/ci.yml/badge.svg)](https://github.com/sansanovela-ops/restoqu/actions/workflows/ci.yml)
 
-**[🎯 Lihat fitur](#-fitur-utama)** · **[🖼️ Tampilan](#️-tampilan-aplikasi)** · **[⚙️ Instalasi](#️-instalasi)** · **[🔑 Akun demo](#-ingin-mencoba-akun-demo)**
+**[🎯 Lihat fitur](#-fitur-utama)** · **[🖼️ Tampilan](#️-tampilan-aplikasi)** · **[🔄 Workflow](WORKFLOW.md)** · **[⚙️ Instalasi](#️-instalasi)** · **[🔑 Akun demo](#-ingin-mencoba-akun-demo)**
 
 <img src="docs/screenshots/08-monitor-meja-3d.jpg" alt="Monitor meja 3D RESTOQU" width="900">
 
@@ -37,6 +38,8 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
 | 🖨️ **Printer USB & Bluetooth** | Cetak struk, tiket dapur, dan label pesanan ke printer thermal 58/80 mm, termasuk cetak otomatis. |
 | 🧊 **Monitor meja 3D** | Lihat status semua meja sekaligus: kosong, sudah order, sudah bayar, dimasak, tersaji, perlu dibersihkan. |
 | 🪑 **Zona meja bebas diatur** | Indoor, Outdoor, Halaman Depan, Rooftop, Lesehan, VIP… buat sendiri lengkap dengan ikonnya. |
+| 🎨 **Branding milik Anda** | Logo, nama, slogan, alamat, kontak, jam buka, dan **8 pilihan warna tema** — langsung berlaku di semua halaman dan kop struk. |
+| 📱 **Nyaman di HP** | Navigasi bawah ala aplikasi, pencarian menu, kategori yang mengikuti gulir, foto menu, dan keranjang yang muncul dari bawah layar. |
 | 🔐 **Aman per peran** | 8 peran dengan hak akses yang dijaga di server. Kurir hanya melihat tugasnya; pelanggan hanya pesanannya. |
 | 🚀 **Mudah dipasang** | Situs PHP biasa: cukup PHP + MySQL. Jalan di aaPanel, cPanel, XAMPP, Laragon, atau VPS. Tidak butuh Node.js di server. |
 
@@ -46,14 +49,16 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
 
 ### 🛵 Pesan Antar (Delivery)
 - **Daftar & masuk pelanggan** dengan nomor HP atau email; nomor `+62…`, `62…`, `08…` dianggap sama.
-- **Menu online** dengan kategori, emoji, deskripsi, status habis, dan keranjang yang tersimpan meski pelanggan belum login.
+- **Menu online ala aplikasi**: navigasi bawah (Menu · Pesanan · Akun), **pencarian**, chip kategori yang ikut bergeser saat digulir, kartu menu dengan **foto**, perkiraan waktu masak, dan label habis.
+- **Keranjang cepat**: tombol `+` berubah menjadi `− jumlah +`, bilah keranjang mengambang, dan laci keranjang dari bawah layar. Keranjang tersimpan meski pelanggan belum login.
 - **Banyak alamat** per pelanggan, lengkap dengan **pin lokasi di peta** (ketuk peta / geser pin / pakai GPS).
 - **Checkout** dengan harga yang **selalu dihitung server**: subtotal, pajak, ongkir, dan pembulatan.
 - **Pembayaran**: tunai di tempat (COD) atau QRIS (konfirmasi manual / mode simulasi).
 - **Anti pesanan ganda**: menekan tombol pesan dua kali tidak membuat dua pesanan.
 - **Radius antar**: alamat di luar jarak maksimum otomatis ditolak.
 - **Alur status lengkap**: Menunggu → Diterima → Dimasak → Siap → Diambil kurir → Dalam perjalanan → Sampai → Selesai (atau Ditolak/Dibatalkan dengan alasan).
-- **Riwayat status** dan halaman yang **memperbarui diri otomatis**.
+- **Halaman pesanan** dengan tahapan bergambar (Dikirim → Diterima → Dimasak → Siap → Diantar → Sampai), kartu kurir + tombol telepon, riwayat status, dan pembaruan otomatis.
+- **Pesanan saya** dipisah antara *sedang berjalan* dan *riwayat*, lengkap dengan ringkasan item.
 
 ### 🗺️ Live Tracking Mandiri (tanpa Google Maps)
 - **Pelanggan**: peta live posisi kurir 🛵 yang bergerak halus, jejak rute, rumah tujuan 🏠, restoran 🍽️, **jarak tersisa** dan **perkiraan tiba** dari kecepatan kurir.
@@ -93,9 +98,20 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
   - **RawBT** untuk printer Bluetooth klasik di Android
 - Kertas **58 mm / 80 mm**, jumlah salinan, potong kertas otomatis, tes cetak, dan pratinjau.
 - **Cetak otomatis** (sekali per tiket per perangkat): struk pembayaran, tiket dapur, pesanan antar, dan tiket antrian.
-- Kop struk (nama, alamat, telepon, catatan kaki) diatur admin.
+- Kop struk (nama, alamat, telepon) mengikuti **Branding**; catatan kaki diatur di halaman printer.
+
+### 🎨 Branding Restoran
+- **Logo** (PNG/JPG/WEBP, otomatis dirapikan jadi persegi 512 px dan dibersihkan), **nama**, **slogan**, **alamat**, **telepon**, **WhatsApp**, **email**, **Instagram**, **situs web**, dan **jam buka**.
+- **8 warna tema** (oranye, merah, merah muda, hijau, toska, biru, ungu, kuning kecokelatan) untuk tombol dan aksen di halaman pelanggan, panel staf, dan layar dine-in.
+- **Pratinjau langsung** tampilan HP pelanggan dan kop struk sebelum disimpan.
+- Logo dipakai di header, halaman login, favicon, dan layar dine-in. Kartu **Tentang restoran** dengan tombol WhatsApp/telepon/Instagram tampil di halaman pelanggan.
+
+### 📷 Foto Menu
+- Unggah atau ganti foto tiap menu dari satu halaman. Foto otomatis dipotong 4:3 dan dikecilkan agar cepat dimuat.
+- File yang bukan gambar (misalnya skrip yang menyamar) ditolak.
 
 ### 👑 Admin & Manajer
+- **Panel staf** dengan sidebar (desktop) dan menu laci (HP), dikelompokkan: Layar Dine-In · Pesan Antar · Pengaturan · Laporan · Administrasi.
 - **Pengguna & peran**: admin, manajer, kasir, dapur, pelayan, host, kurir (+ pelanggan daftar sendiri).
 - **Data pelanggan**: cari, nonaktifkan, reset password.
 - **Pengaturan antar**: buka/tutup layanan, ongkir, minimal belanja, info area, lokasi restoran, radius, dan server peta.
@@ -109,14 +125,23 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
 > Tangkapan layar di bawah dibuat dari data contoh. Latar peta tampil sebagai pola kotak karena tangkapan dibuat tanpa koneksi internet; di server Anda, latar peta memakai OpenStreetMap.
 
 ### Pelanggan (HP)
-| Menu pesan antar | Checkout + pin lokasi | Live tracking kurir |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/02-menu-pesan-antar.jpg" width="260" alt="Menu pesan antar"> | <img src="docs/screenshots/03-checkout.jpg" width="260" alt="Checkout dengan peta"> | <img src="docs/screenshots/04-lacak-pesanan-live.jpg" width="260" alt="Live tracking pesanan"> |
+| Menu pesan antar | Checkout | Live tracking kurir | Pesanan saya |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/02-menu-pesan-antar.jpg" width="200" alt="Menu pesan antar"> | <img src="docs/screenshots/03-checkout.jpg" width="200" alt="Checkout"> | <img src="docs/screenshots/04-lacak-pesanan-live.jpg" width="200" alt="Live tracking pesanan"> | <img src="docs/screenshots/19-pesanan-saya.jpg" width="200" alt="Pesanan saya"> |
+
+### Branding
+| Halaman Branding (logo, kontak, warna tema, pratinjau) |
+|:---:|
+| <img src="docs/screenshots/17-branding.jpg" width="900" alt="Halaman branding"> |
+
+| Hasil: tema hijau + logo | Kartu kontak restoran |
+|:---:|:---:|
+| <img src="docs/screenshots/18a-tema-branding-menu.jpg" width="260" alt="Menu dengan branding"> | <img src="docs/screenshots/18b-tema-branding-kontak.jpg" width="260" alt="Kartu kontak restoran"> |
 
 ### Kurir & Restoran
-| Tugas kurir + peta | Pesanan antar (kasir) |
-|:---:|:---:|
-| <img src="docs/screenshots/05-kurir-tugas-peta.jpg" width="260" alt="Layar kurir"> | <img src="docs/screenshots/06-kasir-pesanan-antar.jpg" width="560" alt="Layar pesanan antar"> |
+| Tugas kurir + peta | Menu staf di HP | Pesanan antar (kasir) |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/05-kurir-tugas-peta.jpg" width="200" alt="Layar kurir"> | <img src="docs/screenshots/20-menu-staf-hp.jpg" width="200" alt="Menu staf di HP"> | <img src="docs/screenshots/06-kasir-pesanan-antar.jpg" width="480" alt="Layar pesanan antar"> |
 
 **Live tracking semua kurir**
 <img src="docs/screenshots/07-live-tracking-semua-kurir.jpg" alt="Live tracking semua kurir" width="900">
@@ -147,7 +172,7 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
 
 ## ⚙️ Instalasi
 
-**Kebutuhan:** PHP **8.2+** (ekstensi `mysqli`, `mbstring`, `json`) dan MySQL 5.7+/8.0 atau MariaDB 10.4+.
+**Kebutuhan:** PHP **8.2+** (ekstensi `mysqli`, `mbstring`, `json`, `gd` untuk logo & foto menu) dan MySQL 5.7+/8.0 atau MariaDB 10.4+. Folder `uploads/` harus bisa ditulis oleh PHP.
 
 > **Tidak ada file `.sql` yang perlu diimpor.** Tabel database dibuat otomatis oleh installer (`install/`), dan installer yang sama dipakai untuk pembaruan.
 >
@@ -180,7 +205,7 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
 
 ```bash
 sudo apt update
-sudo apt install -y php php-mysql php-mbstring mariadb-server git
+sudo apt install -y php php-mysql php-mbstring php-gd mariadb-server git
 sudo systemctl enable --now mariadb
 
 sudo mysql -e "CREATE DATABASE restoqu CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -227,12 +252,16 @@ Ikuti **[PANDUAN-AAPANEL.md](PANDUAN-AAPANEL.md)**: buat situs + database, ungga
 
 ### 🔄 Pembaruan versi
 1. Backup database.
-2. Timpa file baru, kecuali `config/local.php`.
+2. Timpa file baru, kecuali `config/local.php` dan folder `uploads/` (logo & foto menu).
 3. Login admin → **Administrasi → Pembaruan Database** (atau `php install/install.php`).
+
+Setelah terpasang, buka **Pengaturan → Branding Restoran** untuk memasang logo, nama, alamat, kontak, dan warna tema.
 
 ---
 
 ## 📘 Panduan Pemakaian
+
+Alur kerja sistem (status pesanan, live tracking, dine-in, printer, branding, instalasi, CI, deploy) dijelaskan dengan diagram di **[WORKFLOW.md](WORKFLOW.md)**.
 
 Cara pakai lengkap untuk setiap peran (pelanggan, kasir, dapur, kurir, pelayan, host, manajer, admin, dan pengaturan printer) ada di **[PANDUAN-PENGGUNA.md](PANDUAN-PENGGUNA.md)**.
 
@@ -251,7 +280,7 @@ Cara pakai lengkap untuk setiap peran (pelanggan, kasir, dapur, kurir, pelayan, 
 
 - **Backend:** PHP 8.2+ (mysqli, tanpa framework), sesi PHP, token CSRF, migrasi database berversi.
 - **Database:** MySQL / MariaDB (utf8mb4).
-- **Frontend:** layar dine-in berupa SPA ringan (esbuild, three.js untuk 3D); halaman PHP memakai Tailwind CSS yang sudah dibangun (tanpa CDN).
+- **Frontend:** layar dine-in berupa SPA ringan (esbuild, three.js untuk 3D); halaman PHP memakai Tailwind CSS + komponen **Flowbite** yang sudah dibangun (tanpa CDN). Warna tema memakai variabel CSS dari halaman Branding.
 - **Peta:** Leaflet (dibundel lokal) + OpenStreetMap / server tile sendiri.
 - **Printer:** ESC/POS via WebUSB & Web Bluetooth, RawBT (Android), atau dialog cetak sistem.
 - **Pembaruan layar:** polling ringan 2–6 detik.
@@ -263,7 +292,8 @@ api/                 state, dispatch, antar                    pelanggan, lapora
 includes/            logika bisnis & tampilan     assets/      hasil build (app, printer, peta, css)
 database/            migrasi skema                src/         sumber tampilan (pengembang)
 install/             installer & pembaruan        tests/       uji otomatis
-docs/screenshots/    gambar README
+uploads/             logo & foto menu (tidak ikut git, skrip diblokir)
+docs/screenshots/    gambar README                .github/     CI GitHub Actions
 ```
 
 ## 🔒 Keamanan
@@ -272,6 +302,7 @@ docs/screenshots/    gambar README
 - CSRF di semua form & API; harga dan total selalu dihitung server.
 - Akses dijaga di server: kurir hanya tugasnya, pelanggan hanya pesanannya (lainnya dijawab 404).
 - Folder sensitif diblokir (`.htaccess` / aturan Nginx); `config/local.php` tidak ikut repositori.
+- Unggahan logo & foto diperiksa isinya lalu diproses ulang dengan GD; folder `uploads/` melarang eksekusi skrip.
 - Aksi penting tercatat di audit log.
 
 ## 🧪 Pengujian
@@ -284,6 +315,8 @@ node --test tests/printer.test.mjs                               # encoder print
 ```
 Uji database membuat ulang database berakhiran `_test`. Jangan arahkan ke database produksi.
 
+Semua tes di atas juga berjalan otomatis di **GitHub Actions** setiap push dan pull request (`.github/workflows/ci.yml`), lengkap dengan MySQL 8.0 dan PHP 8.2/8.3.
+
 ## ⚠️ Batasan Saat Ini
 
 - QRIS masih **konfirmasi manual / simulasi**; integrasi payment gateway belum tersedia.
@@ -295,8 +328,9 @@ Uji database membuat ulang database berakhiran `_test`. Jangan arahkan ke databa
 
 ```bash
 npm install
-npm run build    # assets/app.js, app.css, printer.js, peta.js, peta.css, php.css
+npm run build    # assets/app.js, app.css, printer.js, peta.js, peta.css, php.css, flowbite.min.js
 ```
+Hasil build (`assets/`) ikut di-commit supaya server tidak perlu Node.js; CI memeriksa bahwa `assets/` sesuai dengan `src/`. Alur cabang, tes, dan rilis ada di **[WORKFLOW.md → Pengembangan & rilis](WORKFLOW.md#9-workflow-pengembangan--rilis)**.
 
 ---
 

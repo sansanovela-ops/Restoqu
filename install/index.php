@@ -36,7 +36,7 @@ try { mysqli_report(MYSQLI_REPORT_OFF); $t = @new mysqli(DB_HOST, DB_USER, DB_PA
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pasang RESTOQU</title><link rel="stylesheet" href="<?= e(url('assets/php.css')) ?>?v=<?= (int)@filemtime(dirname(__DIR__) . '/assets/php.css') ?>">
-<style>body{font-family:system-ui,sans-serif;background:#FFF7ED}</style></head>
+<style>body{font-family:system-ui,sans-serif;background:rgb(var(--b-50))}</style></head>
 <body class="p-4"><div class="mx-auto mt-8 max-w-lg rounded-3xl bg-white p-7 shadow">
 <h1 class="text-2xl font-extrabold text-[#172554]">Pasang RESTOQU</h1>
 <?php if ($sudah): ?>

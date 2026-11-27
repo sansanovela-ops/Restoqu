@@ -30,8 +30,14 @@ $f = fn($k, $label, $type = 'text', $ac = '', $hint = '') => '<label class="bloc
     . ($hint && !isset($errors[$k]) ? '<span class="mt-1 block text-xs text-gray-500">' . e($hint) . '</span>' : '') . field_err($errors, $k) . '</label>';
 ?>
 <section class="mx-auto max-w-md rounded-3xl bg-white p-6 shadow-sm">
-  <h1 class="text-2xl font-extrabold text-[#172554]">Daftar pelanggan</h1>
-  <p class="mb-5 text-sm text-gray-600">Untuk memesan makanan dan melacak pengantaran.</p>
+  <div class="mb-5 text-center"><span class="mx-auto mb-3 flex w-fit"><?= brand_mark('h-16 w-16 rounded-2xl text-2xl') ?></span>
+    <h1 class="text-2xl font-extrabold text-[#172554]">Buat akun gratis</h1>
+    <p class="text-sm text-gray-600">Pesan makanan favorit dan lacak kurir sampai ke depan pintu.</p></div>
+  <ul class="mb-5 grid grid-cols-3 gap-2 text-center text-[11px] font-bold text-gray-700">
+    <li class="rounded-2xl bg-orange-50 p-2"><span class="block text-xl">🛵</span>Antar ke rumah</li>
+    <li class="rounded-2xl bg-orange-50 p-2"><span class="block text-xl">📍</span>Lacak kurir live</li>
+    <li class="rounded-2xl bg-orange-50 p-2"><span class="block text-xl">🧾</span>Riwayat pesanan</li>
+  </ul>
   <form method="post" class="space-y-4" novalidate>
     <?php csrf_input(); ?>
     <?= $f('nama', 'Nama lengkap', 'text', 'name') ?>

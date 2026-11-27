@@ -92,7 +92,9 @@ Tamu di meja memesan sendiri dengan memindai QR meja (tanpa login).
 ## 6. Manajer
 
 Semua yang bisa dilakukan kasir dan dapur, ditambah:
-- **Pesan Antar → Pengaturan Antar & Kurir**: buka/tutup layanan, ongkir, minimal belanja, info area, **lokasi restoran di peta**, **radius antar**, server peta (opsional), dan data kendaraan kurir.
+- **Pengaturan → Branding Restoran**: logo, nama restoran, slogan, alamat, telepon, WhatsApp, email, Instagram, situs web, jam buka, dan warna tema. Lihat pratinjaunya di kanan halaman, lalu tekan **Simpan branding**. Perubahan langsung tampil di halaman pelanggan, panel staf, layar dine-in, dan kop struk. Logo bisa dihapus kapan saja (huruf depan nama akan dipakai).
+- **Pesan Antar → Foto Menu**: ketuk kartu menu lalu pilih foto; foto langsung tersimpan. Foto yang terang dengan makanan di tengah paling bagus. Tanpa foto, kartu menu memakai emoji.
+- **Pengaturan → Antar & Kurir**: buka/tutup layanan, ongkir, minimal belanja, info area, **lokasi restoran di peta**, **radius antar**, server peta (opsional), dan data kendaraan kurir.
 - **Pesan Antar → Live Tracking Kurir**: peta semua kurir yang sedang mengantar beserta tujuannya, diperbarui tiap 5 detik.
 - **Pesan Antar → Data Pelanggan**: cari pelanggan, nonaktifkan akun bermasalah, **Reset password** (password baru tampil sekali, sampaikan langsung ke pelanggan).
 - **Laporan → Laporan Penjualan**: dine-in & bawa pulang di bagian atas, **Pesan Antar** di bagian bawah (penjualan lunas, ongkir, metode bayar, status, dan kinerja kurir). Bisa ekspor CSV dan dicetak.
@@ -100,7 +102,7 @@ Semua yang bisa dilakukan kasir dan dapur, ditambah:
 
 ## 7. Printer (semua staf yang mencetak)
 
-Buka **Perangkat → Pengaturan Printer** (atau menu 🖨️ Printer di layar dine-in) di perangkat yang tersambung printer.
+Buka **Pengaturan → Printer Struk** (atau menu 🖨️ Printer di layar dine-in) di perangkat yang tersambung printer.
 1. Pilih koneksi:
    - **Dialog cetak**: printer USB/LAN yang sudah terpasang driver di Windows/Mac/Linux.
    - **USB langsung**: tanpa dialog; Chrome/Edge di komputer atau Android dengan kabel OTG. Ketuk **Sambungkan USB** lalu pilih printer.
