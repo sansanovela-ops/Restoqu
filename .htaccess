@@ -1,0 +1,5 @@
+# Apache / OpenLiteSpeed. (Di aaPanel dengan Nginx, pakai aturan di PANDUAN-AAPANEL.md langkah 6.)
+Options -Indexes
+<FilesMatch "^(\.|composer\.|package|build\.mjs|tailwind\.config|README|PANDUAN|_)">
+  Require all denied
+</FilesMatch>

@@ -1,0 +1,10 @@
+@import '../../node_modules/leaflet/dist/leaflet.css';
+.rq-map{width:100%;height:320px;border-radius:20px;overflow:hidden;background:#e8eef3;position:relative;z-index:0}
+.rq-map.tall{height:min(70vh,560px)}
+.rq-map.rq-notiles{background:repeating-linear-gradient(0deg,#eef2f6 0 39px,#dde5ec 39px 40px),repeating-linear-gradient(90deg,#eef2f6 0 39px,#dde5ec 39px 40px);background-blend-mode:multiply}
+.rq-pin{background:none;border:0}
+.rq-pin span{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;border:3px solid #F97316;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.rq-pin.kurir span{border-color:#4F46E5;background:#EEF2FF}.rq-pin.rumah span{border-color:#059669;background:#ECFDF5}.rq-pin.resto span{border-color:#F97316;background:#FFF7ED}
+.rq-pin span{font-size:20px;line-height:1}
+.rq-pin span i{transform:rotate(45deg);font-style:normal;display:block}
+.rq-tip{font-weight:800;font-family:inherit}
