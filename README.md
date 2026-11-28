@@ -263,6 +263,8 @@ Setelah terpasang, buka **Pengaturan → Branding Restoran** untuk memasang logo
 
 Alur kerja sistem (status pesanan, live tracking, dine-in, printer, branding, instalasi, CI, deploy) dijelaskan dengan diagram di **[WORKFLOW.md](WORKFLOW.md)**.
 
+Menyambungkan pembayaran online otomatis (Midtrans Snap atau Xendit Invoice): **[PANDUAN-INTEGRASI-PAYMENT.md](PANDUAN-INTEGRASI-PAYMENT.md)**.
+
 Cara pakai lengkap untuk setiap peran (pelanggan, kasir, dapur, kurir, pelayan, host, manajer, admin, dan pengaturan printer) ada di **[PANDUAN-PENGGUNA.md](PANDUAN-PENGGUNA.md)**.
 
 | Peran | Halaman utama |
@@ -319,7 +321,7 @@ Semua tes di atas juga berjalan otomatis di **GitHub Actions** setiap push dan p
 
 ## ⚠️ Batasan Saat Ini
 
-- QRIS masih **konfirmasi manual / simulasi**; integrasi payment gateway belum tersedia.
+- QRIS bawaan masih **konfirmasi manual / simulasi**. Untuk pembayaran otomatis, ikuti **[PANDUAN-INTEGRASI-PAYMENT.md](PANDUAN-INTEGRASI-PAYMENT.md)** (Midtrans atau Xendit).
 - Ongkir **flat** (belum berdasarkan jarak). Lokasi kurir terkirim selama layar kurir terbuka.
 - Printer USB/Bluetooth dari web membutuhkan Chrome/Edge (Android, Windows, Mac, Linux); **Safari/iPhone** memakai mode dialog cetak.
 - Reset password pelanggan dilakukan admin/manajer (belum lewat email/WA otomatis).
