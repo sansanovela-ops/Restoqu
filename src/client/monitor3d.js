@@ -2,6 +2,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STATUS_META, tableInfo } from '../shared/core.js';
+import { buatFigur, pose, Aktor } from './karakter3d.js';
+
+const SKALA = 0.72; // figur karakter ±1,65 m
+const DUDUK = 0.19; // tinggi dudukan relatif untuk pose duduk
 
 const PRESETS = {
   iso: { pos: [11, 17, 18], target: [0, 0, 0] },
@@ -65,7 +69,9 @@ export class Monitor3D {
     };
     this.buildLights();
     this.buildRoom();
+    this.buildStaff();
     this.clock = new THREE.Clock();
+    this.prevT = 0;
     this.ray = new THREE.Raycaster();
     this.ptr = new THREE.Vector2();
 
@@ -131,10 +137,12 @@ export class Monitor3D {
 
     // dapur (pass counter) di belakang kiri
     const k = add(new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.0, 1.1), this.mat(0xaeb8c4, { metalness: 0.5, roughness: 0.35 })));
-    k.position.set(-7.4, 0.5, -7.2);
-    add(new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.06, 1.2), this.mat(0x475569, { metalness: 0.6, roughness: 0.3 }))).position.set(-7.4, 1.02, -7.2);
-    for (let i = 0; i < 4; i++) { const hood = add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.9), this.mat(0x64748b, { metalness: 0.7, roughness: 0.3 }))); hood.position.set(-10.2 + i * 2.2, 2.2, -7.5); }
-    this.addSign('DAPUR', -7.4, 2.9, -7.9, 0xfb923c, 2.6);
+    k.position.set(-7.4, 0.5, -6.7);
+    add(new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.06, 1.2), this.mat(0x475569, { metalness: 0.6, roughness: 0.3 }))).position.set(-7.4, 1.02, -6.7);
+    for (let i = 0; i < 4; i++) { const hood = add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.9), this.mat(0x64748b, { metalness: 0.7, roughness: 0.3 }))); hood.position.set(-10.2 + i * 2.2, 2.5, -7.55); }
+    this.addSign('DAPUR', -7.4, 3.15, -7.9, 0xfb923c, 2.6);
+    // piring siap saji di atas pass
+    for (let i = 0; i < 5; i++) { const pl = add(new THREE.Mesh(this.geo.plate, this.mat(0xf8fafc, { roughness: 0.3 }))); pl.position.set(-9.6 + i * 1.1, 1.07, -6.45); const fd = add(new THREE.Mesh(this.geo.food, this.mat([0xd97706, 0xdc2626, 0x65a30d][i % 3]))); fd.scale.y = 0.6; fd.position.set(-9.6 + i * 1.1, 1.13, -6.45); }
 
     // kasir
     add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.0, 1.1), this.mat(0x7c4a2a))).position.set(2.6, 0.5, 6.9);
@@ -218,14 +226,13 @@ export class Monitor3D {
     // tamu (disembunyikan sampai dibutuhkan)
     const guests = new THREE.Group(); g.add(guests);
     const shirtBase = hash(t.id);
+    const rigs = [];
     chairs.forEach((ch, i) => {
       const p = new THREE.Group();
-      const body = new THREE.Mesh(this.geo.body, this.mat(SHIRTS[(shirtBase + i * 3) % SHIRTS.length], { roughness: 0.8 }));
-      body.position.y = 0.95; body.castShadow = true; p.add(body);
-      const head = new THREE.Mesh(this.geo.head, this.mat(0xe0ac84 + ((shirtBase + i) % 3) * 0x0a0a05, { roughness: 0.9 }));
-      head.position.y = 1.5; head.castShadow = true; p.add(head);
-      p.position.set(ch.x * 0.88, 0, ch.z * 0.88); p.visible = false;
-      guests.add(p);
+      const rig = buatFigur({ seed: t.id + ':' + i, shirt: SHIRTS[(shirtBase + i * 3) % SHIRTS.length] });
+      rig.figure.scale.setScalar(SKALA); p.add(rig.figure);
+      p.position.set(ch.x, 0, ch.z); p.rotation.y = ch.ry; p.visible = false;
+      guests.add(p); rigs.push(rig);
     });
 
     // hidangan di meja
@@ -284,7 +291,7 @@ export class Monitor3D {
 
     g.position.set(t.x, 0, t.z); g.rotation.y = (-t.rot * Math.PI) / 180;
     this.scene.add(g);
-    return { g, t, guests, dishes, coins, bell, steam, ring, glow, sel, label, hb, key: '', n: slots.length };
+    return { g, t, guests, rigs, dishes, coins, bell, steam, ring, glow, sel, label, hb, key: '', n: slots.length };
   }
 
   labelTexture(t, info, m) {
@@ -350,6 +357,84 @@ export class Monitor3D {
     }
   }
 
+  // ───────── staf: koki, pelayan, pembersih, kasir, kurir ─────────
+  buildStaff() {
+    const add = (rig, x, z, h) => { const a = new Aktor(rig, SKALA, x, z, h); a.g.traverse((o) => { if (o.isMesh && o.castShadow) o.receiveShadow = true; }); this.scene.add(a.g); return a; };
+    this.cooks = [-9.9, -7.4, -4.9].map((x, i) => { const a = add(buatFigur({ seed: 'koki' + i, role: 'koki', shirt: 0xffffff }), x, -7.55, 0); a.mode = 'cook'; return a; });
+    this.home = [[-6.6, -5.5], [-4.2, -5.5]];
+    this.waiters = this.home.map(([x, z], i) => { const a = add(buatFigur({ seed: 'pelayan' + i, role: 'pelayan', shirt: 0x111827, gender: i ? 'female' : 'male' }), x, z, Math.PI); a.idx = i; a.speed = 2.4; a.cool = i * 1.5; return a; });
+    this.busser = add(buatFigur({ seed: 'bersih', role: 'pembersih', shirt: 0x0ea5e9, gender: 'male' }), -1.6, -5.5, Math.PI);
+    this.busser.cool = 2; this.busserHome = [-1.6, -5.5];
+    this.cashier = add(buatFigur({ seed: 'kasir', role: 'kasir', shirt: 0x0d9488, gender: 'female' }), 2.6, 7.75, Math.PI);
+    this.cashier.mode = 'till';
+    this.courier = add(buatFigur({ seed: 'kurir', role: 'kurir', shirt: 0x15803d, gender: 'male' }), -2.4, 7.2, 0);
+    this.courier.mode = 'hp'; this.courier.cool = 6;
+    this.claimed = new Set(); this.lastVisit = new Map();
+  }
+
+  // Titik berdiri di samping meja dan jalur dari lorong dapur (tidak memotong meja lain).
+  routeTo(t) {
+    const zc = Math.max(-5.2, Math.min(6.2, t.z));
+    if (t.x > 5.2) return [[0.9, -5.5], [0.9, 6.0], [4.6, 6.0], [4.6, 6.75], [5.9, 6.75], [5.9, zc]];
+    const ok = [-7.3, -3.5, 0.9].filter((c) => Math.abs(c - t.x) >= 1.4);
+    const cx = (ok.length ? ok : [0.9]).reduce((m, c) => (Math.abs(c - t.x) < Math.abs(m - t.x) ? c : m));
+    return [[cx, -5.5], [cx, zc]];
+  }
+  goJob(a, rec, kind, home) {
+    const path = this.routeTo(rec.t), end = path[path.length - 1];
+    this.claimed.add(rec.t.id + kind);
+    a.walk([[a.g.position.x, -5.5], ...path], () => {
+      a.heading = Math.atan2(rec.t.x - end[0], rec.t.z - end[1]);
+      a.mode = kind === 'antar' ? 'pay' : kind === 'catat' ? 'note' : 'wipe';
+      a.wait = kind === 'bersih' ? 4.5 : 2.8;
+      a.after = () => {
+        const back = [...path].reverse();
+        a.mode = 'walk';
+        a.walk([...back, [home[0], -5.5], home], () => { a.mode = 'stand'; a.heading = Math.PI; a.cool = 1.2; this.claimed.delete(rec.t.id + kind); });
+      };
+    }, kind === 'antar' ? 'carry' : 'walk');
+    this.lastVisit.set(rec.t.id + kind, this.prevT);
+  }
+  pickJob(kinds) {
+    let best = null, bestAge = -1;
+    for (const rec of this.tables.values()) {
+      for (const [kind, ok] of kinds) {
+        if (!ok(rec) || this.claimed.has(rec.t.id + kind)) continue;
+        const age = this.prevT - (this.lastVisit.get(rec.t.id + kind) ?? -99);
+        if (age < (kind === 'antar' ? 6 : 14)) continue;
+        if (age > bestAge) { best = [rec, kind]; bestAge = age; }
+      }
+    }
+    return best;
+  }
+  stepStaff(t, dt) {
+    if (!this.waiters) return;
+    const idle = (a) => !a.busy && a.wait <= 0;
+    const tick = (a) => { if (a.wait > 0) { a.wait -= dt; if (a.wait <= 0 && a.after) { const f = a.after; a.after = null; f(); } } else if (!a.busy) a.cool -= dt; };
+    for (const a of this.waiters) {
+      tick(a);
+      if (idle(a) && a.cool <= 0 && this.state) {
+        const job = this.pickJob([['antar', (r) => r.info && r.info.hasReady], ['catat', (r) => r.status === 'seated']]);
+        if (job) this.goJob(a, job[0], job[1], this.home[a.idx]); else a.cool = 1.5;
+      }
+      a.step(t, dt);
+    }
+    const b = this.busser; tick(b);
+    if (idle(b) && b.cool <= 0) { const job = this.pickJob([['bersih', (r) => r.status === 'dirty']]); if (job) this.goJob(b, job[0], 'bersih', this.busserHome); else b.cool = 2; }
+    b.step(t, dt);
+    for (const c of this.cooks) c.step(t, dt);
+    this.cashier.step(t, dt);
+    // kurir: menunggu di pintu, mengambil pesanan antar di kasir, lalu kembali
+    const k = this.courier; tick(k);
+    if (idle(k) && k.cool <= 0) {
+      k.walk([[-2.4, 6.6], [0.8, 6.6], [0.8, 6.0], [2.6, 6.0]], () => {
+        k.heading = 0; k.mode = 'pay'; k.wait = 3;
+        k.after = () => k.walk([[0.8, 6.0], [0.8, 6.6], [-2.4, 6.6], [-2.4, 7.2]], () => { k.mode = 'hp'; k.heading = 0; k.cool = 9; });
+      });
+    }
+    k.step(t, dt);
+  }
+
   setFilter(status) { this.filter = status; }
   setZone(zone) { this.zone = zone || null; }
   setSelected(id) { this.selected = id; }
@@ -406,6 +491,7 @@ export class Monitor3D {
   frame() {
     if (this.disposed) return;
     const t = this.clock.getElapsedTime();
+    const dt = Math.min(0.1, t - this.prevT); this.prevT = t;
     if (this.tween) {
       const k = Math.min(1, (performance.now() - this.tween.t0) / this.tween.dur);
       const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -429,9 +515,16 @@ export class Monitor3D {
       if (rec.bell.visible) { rec.bell.position.set(0, 1.55 + Math.abs(Math.sin(t * 4)) * 0.28, 0); rec.bell.rotation.z = Math.sin(t * 16) * 0.12; }
       if (rec.steam.visible) rec.steam.children.forEach((s) => { const k = (t * 0.45 + s.userData.phase) % 1; s.position.set(Math.sin(k * 9 + s.userData.phase * 6) * 0.18, k * 1.1, Math.cos(k * 7 + s.userData.phase * 4) * 0.18); s.scale.setScalar(0.7 + k * 1.4); });
       if (rec.coins.visible) rec.coins.rotation.y = t * 1.4;
+      rec.rigs.forEach((rig, i) => {
+        if (!rec.guests.children[i].visible) return;
+        const st = rec.status;
+        const nm = st === 'served' ? (i % 3 === 2 ? 'chat' : 'eat') : st === 'seated' ? (i % 2 ? 'chat' : 'sit') : (i % 3 === 1 ? 'phone' : i % 3 === 2 ? 'chat' : 'sit');
+        pose(rig, nm, t, dt, DUDUK);
+      });
       rec.sel.visible = this.selected === rec.t.id;
       if (rec.sel.visible) rec.sel.rotation.z = t * 1.2;
     }
+    this.stepStaff(t, dt);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   }
