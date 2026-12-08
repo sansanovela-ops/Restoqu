@@ -124,9 +124,10 @@ sequenceDiagram
   P->>W: Checkout (alamat + titik peta, metode bayar)
   W->>W: Hitung ulang harga di server, cek radius antar, kunci idempotensi
   W-->>P: Nomor pesanan A-001 · status "Menunggu konfirmasi"
-  alt Bayar QRIS
-    P->>W: Bayar QRIS
-    W-->>KS: Status bayar "Lunas"
+  alt Transfer rekening
+    P->>W: Transfer ke rekening restoran, unggah foto bukti
+    W-->>KS: Bukti transfer masuk (status bayar "Cek bukti")
+    KS->>W: Cocokkan mutasi → Tandai lunas (atau Tolak bukti + alasan)
   end
   W-->>KS: Pesanan baru muncul (layar otomatis memuat ulang)
   KS->>W: Terima pesanan (atau Tolak + alasan)
@@ -165,12 +166,13 @@ stateDiagram-v2
 
 | Aksi | Dari status | Ke status | Siapa |
 |---|---|---|---|
-| `terima` | menunggu | diterima | admin, manajer, kasir (QRIS: hanya bila sudah lunas) |
+| `terima` | menunggu | diterima | admin, manajer, kasir (transfer: hanya bila sudah lunas) |
 | `tolak` | menunggu | ditolak | admin, manajer, kasir |
 | `masak` | diterima | dimasak | admin, manajer, kasir, dapur |
 | `siap` | dimasak | siap | admin, manajer, kasir, dapur |
 | `tugaskan` | diterima / dimasak / siap | (tetap) | admin, manajer, kasir |
-| `lunas` | semua kecuali batal/ditolak | (tetap) | admin, manajer, kasir |
+| `lunas` | semua kecuali batal/ditolak (bukan COD) | (tetap) | admin, manajer, kasir |
+| `tolak_bukti` | menunggu s/d terkirim, bukti berstatus menunggu | (tetap) | admin, manajer, kasir (wajib alasan) |
 | `ambil` | siap | diambil | kurir yang ditugaskan |
 | `berangkat` | diambil | diantar | kurir yang ditugaskan |
 | `terkirim` | diantar | terkirim | kurir yang ditugaskan |
@@ -183,7 +185,8 @@ Aturan bisnis yang dijaga server:
 - **Minimal order** dan **radius antar** (km dari titik restoran) dicek saat checkout.
 - **Kunci idempotensi** mencegah pesanan dobel bila tombol ditekan dua kali.
 - **Batas laju**: maksimal 10 pesanan per pelanggan per 10 menit.
-- **QRIS**: restoran baru bisa menerima pesanan setelah pembayaran lunas. Pesanan menunggu yang belum diterima dibatalkan dengan **Tolak**.
+- **Metode bayar pesan antar hanya dua**: **COD** (bayar tunai di tempat) dan **transfer rekening**. Transfer hanya muncul di checkout bila admin sudah mengisi minimal satu rekening di *Pengaturan Pesan Antar*.
+- **Transfer**: pelanggan wajib mengunggah foto bukti (JPG/PNG/WEBP, maks. 5 MB; disimpan di `storage/bukti`, di luar folder web, dan hanya bisa dibuka pemilik pesanan atau admin/manajer/kasir). Kasir menandai **lunas** atau **menolak bukti** dengan alasan; restoran baru bisa menerima pesanan setelah lunas.
 - **COD**: kurir wajib mencentang "uang sudah diterima" sebelum bisa menandai terkirim; status bayar otomatis menjadi lunas.
 - Setiap perubahan status dicatat di riwayat pesanan (`antar_log`) dan audit log.
 - Nomor pesanan direset tiap hari: `A-001`, `A-002`, …

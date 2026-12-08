@@ -2,6 +2,16 @@
 
 Panduan ini menjelaskan cara menyambungkan **pembayaran online pesan antar** RESTOQU ke **Midtrans (Snap)** atau **Xendit (Invoice)**. Setelah terpasang, pelanggan yang memilih bayar online menekan **Bayar sekarang**, membayar dengan QRIS, e-wallet, virtual account, atau kartu di halaman gateway, lalu pesanan **otomatis tercatat lunas**. Kasir tidak perlu lagi mengecek mutasi dan menekan "Tandai lunas".
 
+> **Catatan versi terbaru (Desember 2026): bawaan pesan antar = COD + transfer rekening.**
+> Tanpa gateway, pelanggan pesan antar hanya bisa memilih **Bayar di tempat (COD)** atau **Transfer rekening**. Untuk transfer, pelanggan wajib mengunggah foto bukti di aplikasi pelanggan, lalu kasir menekan **Tandai lunas** atau **Tolak bukti transfer** (lihat PANDUAN-PENGGUNA). Pilihan QRIS dan tombol simulasinya sudah dihapus dari pesan antar.
+>
+> Panduan ini **opsional**, untuk Anda yang ingin menambah pembayaran online otomatis. Karena itu ada tiga penyesuaian:
+> 1. Migrasi `005` sudah dipakai fitur bukti transfer, jadi migrasi gateway di panduan ini bernomor **`006_pembayaran_gateway`**.
+> 2. Kode di bawah memakai kunci metode `qris` untuk "bayar online". Tambahkan kembali kunci itu di `includes/antar.php`:
+>    `const ANTAR_METODE = ['cod' => 'Bayar di tempat (tunai)', 'transfer' => 'Transfer rekening', 'qris' => 'Bayar online (QRIS/e-wallet/VA)'];`
+>    Aturan lain tidak perlu diubah: pesanan non-COD tetap baru bisa diterima setelah lunas, dan unggah bukti hanya berlaku untuk metode `transfer`.
+> 3. Langkah 7 (mematikan simulasi QRIS) hanya relevan untuk layar tamu **dine-in**; pesan antar tidak lagi punya tombol simulasi.
+
 Pilih **salah satu** gateway. Kode di panduan ini mendukung keduanya; Anda tinggal memilih lewat satu baris di `config/local.php`.
 
 > **Sudah diuji.** Kode di panduan ini sudah dijalankan pada salinan RESTOQU: tanda tangan Midtrans dan token Xendit yang salah ditolak (401), notifikasi ganda tidak menggandakan pencatatan, jumlah bayar yang tidak cocok tidak membuat pesanan lunas, dan tombol bayar menampilkan pesan yang jelas bila gateway tidak bisa dihubungi. Uji ke server sandbox Midtrans/Xendit yang sesungguhnya tetap harus Anda lakukan di langkah 8, karena server pengujian kami tidak terhubung ke internet.
@@ -12,7 +22,7 @@ Pilih **salah satu** gateway. Kode di panduan ini mendukung keduanya; Anda tingg
 2. [Midtrans atau Xendit?](#2-midtrans-atau-xendit)
 3. [Persiapan](#3-persiapan)
 4. [Langkah 1 — Isi kunci API di config/local.php](#langkah-1--isi-kunci-api-di-configlocalphp)
-5. [Langkah 2 — Tambah tabel pembayaran (migrasi 005)](#langkah-2--tambah-tabel-pembayaran-migrasi-005)
+5. [Langkah 2 — Tambah tabel pembayaran (migrasi 006)](#langkah-2--tambah-tabel-pembayaran-migrasi-006)
 6. [Langkah 3 — Buat includes/payment.php](#langkah-3--buat-includespaymentphp)
 7. [Langkah 4 — Buat penerima notifikasi (webhook)](#langkah-4--buat-penerima-notifikasi-webhook)
 8. [Langkah 5 — Tombol "Bayar sekarang" untuk pelanggan](#langkah-5--tombol-bayar-sekarang-untuk-pelanggan)
@@ -88,7 +98,7 @@ File yang akan dibuat atau diubah:
 
 ```
 config/local.php            ← tambah kunci API (tidak ikut git)
-database/migrations.php     ← tambah migrasi 005_pembayaran_gateway
+database/migrations.php     ← tambah migrasi 006_pembayaran_gateway
 includes/payment.php        ← BARU: buat tagihan & tandai lunas
 api/pay_midtrans.php        ← BARU: webhook Midtrans
 api/pay_xendit.php          ← BARU: webhook Xendit
@@ -129,12 +139,12 @@ define('PAYMENT_CEK_STATUS', true);   // cek ulang status ke API gateway (biarka
 
 ---
 
-## Langkah 2 — Tambah tabel pembayaran (migrasi 005)
+## Langkah 2 — Tambah tabel pembayaran (migrasi 006)
 
 Buka `database/migrations.php`. Tambahkan blok berikut **tepat sebelum** baris `];` paling akhir (setelah migrasi `004_foto_menu`):
 
 ```php
-    '005_pembayaran_gateway' => function (array &$log) {
+    '006_pembayaran_gateway' => function (array &$log) {
         mg_create('CREATE TABLE IF NOT EXISTS pembayaran_gateway (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             id_antar BIGINT UNSIGNED NOT NULL,
@@ -161,7 +171,7 @@ Jalankan migrasi: login admin → **Administrasi → Pembaruan Database** (banne
 php install/install.php
 ```
 
-Hasilnya harus menampilkan `→ 005_pembayaran_gateway` dan `+ tabel pembayaran_gateway`.
+Hasilnya harus menampilkan `→ 006_pembayaran_gateway` dan `+ tabel pembayaran_gateway`.
 
 ---
 
@@ -499,13 +509,13 @@ require_once dirname(__DIR__) . '/includes/payment.php';
 **c. Tampilkan tombol.** Cari baris:
 
 ```php
-      <?php if (array_intersect(['bayar_demo', 'selesai', 'batal'], $aksi)): ?>
+      <?php if (array_intersect(['selesai', 'batal'], $aksi)): ?>
 ```
 
 ganti menjadi:
 
 ```php
-      <?php if (array_intersect(['bayar_demo', 'selesai', 'batal'], $aksi) || (pg_aktif() && $o['metode_bayar'] === 'qris' && $o['status_bayar'] !== 'lunas' && $o['status'] === 'menunggu')): ?>
+      <?php if (array_intersect(['selesai', 'batal'], $aksi) || (pg_aktif() && $o['metode_bayar'] === 'qris' && $o['status_bayar'] !== 'lunas' && $o['status'] === 'menunggu')): ?>
 ```
 
 lalu tepat **di bawah** baris `<div class="mt-4 flex flex-wrap gap-2">` berikutnya, tambahkan:

@@ -36,7 +36,7 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
 | 🛵 **Pesan antar sendiri, tanpa komisi aplikasi** | Pelanggan memesan langsung ke restoran Anda, lalu melacak kurir secara **live** di peta, langsung di dalam aplikasi. |
 | 🗺️ **Live tracking mandiri** | Peta Leaflet yang tersimpan di server Anda + OpenStreetMap. **Tanpa Google Maps, tanpa API key, tanpa biaya per peta.** |
 | 🖨️ **Printer USB & Bluetooth** | Cetak struk, tiket dapur, dan label pesanan ke printer thermal 58/80 mm, termasuk cetak otomatis. |
-| 🧊 **Monitor meja 3D** | Lihat status semua meja sekaligus: kosong, sudah order, sudah bayar, dimasak, tersaji, perlu dibersihkan. |
+| 🧊 **Monitor meja 3D** | Lihat status semua meja sekaligus, lengkap dengan karakter 3D tamu, pelayan, koki, dan kurir yang bergerak sesuai status. |
 | 🪑 **Zona meja bebas diatur** | Indoor, Outdoor, Halaman Depan, Rooftop, Lesehan, VIP… buat sendiri lengkap dengan ikonnya. |
 | 🎨 **Branding milik Anda** | Logo, nama, slogan, alamat, kontak, jam buka, dan **8 pilihan warna tema** — langsung berlaku di semua halaman dan kop struk. |
 | 📱 **Nyaman di HP** | Navigasi bawah ala aplikasi, pencarian menu, kategori yang mengikuti gulir, foto menu, dan keranjang yang muncul dari bawah layar. |
@@ -53,7 +53,7 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
 - **Keranjang cepat**: tombol `+` berubah menjadi `− jumlah +`, bilah keranjang mengambang, dan laci keranjang dari bawah layar. Keranjang tersimpan meski pelanggan belum login.
 - **Banyak alamat** per pelanggan, lengkap dengan **pin lokasi di peta** (ketuk peta / geser pin / pakai GPS).
 - **Checkout** dengan harga yang **selalu dihitung server**: subtotal, pajak, ongkir, dan pembulatan.
-- **Pembayaran**: tunai di tempat (COD) atau QRIS (konfirmasi manual / mode simulasi).
+- **Pembayaran pesan antar**: tunai di tempat (COD) atau **transfer rekening** dengan **unggah foto bukti transfer** di aplikasi pelanggan; kasir memverifikasi (tandai lunas / tolak bukti). Rekening diatur di *Pengaturan Pesan Antar* (maks. 5).
 - **Anti pesanan ganda**: menekan tombol pesan dua kali tidak membuat dua pesanan.
 - **Radius antar**: alamat di luar jarak maksimum otomatis ditolak.
 - **Alur status lengkap**: Menunggu → Diterima → Dimasak → Siap → Diambil kurir → Dalam perjalanan → Sampai → Selesai (atau Ditolak/Dibatalkan dengan alasan).
@@ -74,7 +74,7 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
 - Status **siap / off** menerima tugas, profil kendaraan & plat, serta riwayat antar 2 hari.
 
 ### 🏪 Restoran (Kasir & Dapur)
-- Layar **Pesanan Antar**: terima/tolak, mulai masak, siap, **tugaskan / ganti kurir**, tandai QRIS lunas, batal dengan alasan.
+- Layar **Pesanan Antar**: terima/tolak, mulai masak, siap, **tugaskan / ganti kurir**, lihat bukti transfer, tandai lunas / tolak bukti, batal dengan alasan.
 - **Cetak** tiket dapur + label alamat, otomatis saat pesanan diterima.
 
 ### 🍽️ Dine-In
@@ -84,6 +84,7 @@ Akun demo **tidak dicantumkan** di repositori ini. Untuk mencoba semua peran (ad
 - **Dapur (KDS)**: tiket Masuk → Diproses → Siap, target waktu saji, stok menu habis/tersedia.
 - **Pelayan**: antar pesanan siap, lepas meja, tandai meja dibersihkan.
 - **Monitor meja 3D** (ada mode 2D): warna status, timer, sorot per status dan **per zona**.
+- **Karakter 3D hidup** di monitor: tamu duduk sesuai jumlah orang (makan saat hidangan tersaji), pelayan mengantar ke meja *siap diantar* dan mencatat pesanan, koki di dapur, petugas membersihkan meja kotor, kasir, dan kurir yang mengambil pesanan antar. Figur diadaptasi dari [kantor-ai-hermes](https://github.com/bagusk99/kantor-ai-hermes) (MIT), lihat [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ### 🪑 Zona / Kategori Tempat Meja
 - Buat zona sendiri: **Indoor, Outdoor, Teras, Halaman Depan, Rooftop, Lesehan, VIP**, dan seterusnya, dengan pilihan ikon.
@@ -321,7 +322,7 @@ Semua tes di atas juga berjalan otomatis di **GitHub Actions** setiap push dan p
 
 ## ⚠️ Batasan Saat Ini
 
-- QRIS bawaan masih **konfirmasi manual / simulasi**. Untuk pembayaran otomatis, ikuti **[PANDUAN-INTEGRASI-PAYMENT.md](PANDUAN-INTEGRASI-PAYMENT.md)** (Midtrans atau Xendit).
+- Transfer rekening pesan antar diverifikasi **manual oleh kasir** dari bukti transfer. Untuk pembayaran otomatis, ikuti **[PANDUAN-INTEGRASI-PAYMENT.md](PANDUAN-INTEGRASI-PAYMENT.md)** (Midtrans atau Xendit).
 - Ongkir **flat** (belum berdasarkan jarak). Lokasi kurir terkirim selama layar kurir terbuka.
 - Printer USB/Bluetooth dari web membutuhkan Chrome/Edge (Android, Windows, Mac, Linux); **Safari/iPhone** memakai mode dialog cetak.
 - Reset password pelanggan dilakukan admin/manajer (belum lewat email/WA otomatis).

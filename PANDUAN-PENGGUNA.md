@@ -17,7 +17,7 @@ Kurir: Ambil di restoran ──► Kurir: Berangkat antar ──► Kurir: Sudah
 ```
 
 - **Tunai (COD)**: kurir menagih saat serah terima dan mencentang "uang sudah diterima". Pesanan otomatis tercatat lunas.
-- **QRIS**: pelanggan membayar dulu. Kasir baru bisa menekan *Terima* setelah pembayaran lunas.
+- **Transfer rekening**: pelanggan mentransfer ke rekening restoran lalu **wajib mengunggah foto bukti transfer** di aplikasi pelanggan. Kasir mencocokkan dengan mutasi, lalu **Tandai lunas** (atau **Tolak bukti transfer** dengan alasan). Pesanan baru bisa diterima setelah lunas.
 - **Tolak/Batal**: staf wajib menulis alasan, dan alasan itu terlihat oleh pelanggan.
 
 ---
@@ -34,12 +34,12 @@ Buka `https://resto.domainanda.com/pelanggan/`.
 1. Di **Menu**, ketuk **+ Tambah** pada makanan yang diinginkan. Pakai **−** untuk mengurangi.
 2. Ketuk bar bawah **🛒 … Lanjut pesan**.
 3. Pertama kali: buka **+ Tambah alamat baru**, isi penerima, nomor HP, alamat lengkap, dan patokan. **Ketuk peta / geser pin** ke rumah Anda (atau tekan **📍 Pakai lokasi saya**) agar kurir dan peta pelacakan tahu tujuan yang tepat.
-4. Pilih alamat, pilih pembayaran (**Bayar di tempat** atau **QRIS**), tulis catatan bila perlu, lalu ketuk **Pesan sekarang**.
+4. Pilih alamat, pilih pembayaran (**Bayar di tempat (tunai)** atau **Transfer rekening**), tulis catatan bila perlu, lalu ketuk **Pesan sekarang**.
 
 **Melacak pesanan (live tracking)**
 - Halaman pesanan menunjukkan tahap saat ini dan nama kurir.
 - Saat kurir dalam perjalanan, muncul **peta live** di dalam aplikasi: posisi kurir 🛵 bergerak, jejak rute yang sudah dilalui, rumah tujuan 🏠, restoran 🍽️, **jarak tersisa**, dan **perkiraan tiba**. Ketuk **Ikuti kurir** untuk memusatkan peta. Tidak perlu membuka Google Maps.
-- QRIS: selesaikan pembayaran agar restoran bisa memproses. Pada mode demo ada tombol *Bayar QRIS (simulasi)*.
+- Transfer: halaman pesanan menampilkan rekening tujuan (ketuk **Salin** untuk menyalin nomor) dan total. Setelah transfer, ketuk **Unggah foto bukti transfer** dan pilih foto/tangkapan layar struk. Bila bukti ditolak, alasannya tampil di sini dan Anda bisa mengunggah ulang.
 - Setelah makanan diterima, ketuk **✅ Pesanan sudah saya terima**.
 - Anda bisa **membatalkan** sendiri selama status masih *Menunggu konfirmasi* dan belum dibayar. Setelah itu, hubungi restoran.
 
@@ -52,7 +52,7 @@ Masuk di `/auth/login.php`. Menu atas: **Layar Dine-In** (Kasir, Monitor) dan **
 **Pesanan antar** (`/pages/antar.php`). Kartu berbingkai kuning adalah pesanan baru.
 1. Periksa isi pesanan dan alamat. Ketuk nomor HP untuk menelepon pelanggan.
 2. **Terima pesanan**, atau tulis alasan lalu **Tolak** (contoh: "di luar area antar").
-3. QRIS: setelah dana masuk, ketuk **Tandai lunas**, lalu **Terima pesanan**.
+3. Transfer: buka foto **bukti transfer** (ketuk gambarnya), cocokkan nominal dengan mutasi rekening, lalu ketuk **Tandai lunas** dan **Terima pesanan**. Bila tidak cocok, tulis alasan lalu **Tolak bukti transfer**; pelanggan diminta mengunggah ulang.
 4. **Tugaskan kurir**: pilih kurir (terlihat status *siap/off* dan jumlah tugasnya), lalu ketuk **Tugaskan**. Kurir bisa diganti sampai pesanan diambil.
 5. Kalau dapur tidak memakai layar sendiri, kasir juga bisa menekan **Mulai masak** dan **Siap diambil**.
 6. **Batalkan** (dengan alasan) bisa dilakukan selama pesanan belum diambil kurir.
@@ -76,7 +76,7 @@ Filter **Selesai/Batal** dan **Semua** menampilkan riwayat 3 hari terakhir. Tomb
 6. Ketuk **Aktifkan lokasi** dan izinkan akses lokasi di HP. Pelanggan bisa melihat posisi Anda. Lokasi hanya dikirim selama halaman ini terbuka.
 7. Setelah serah terima:
    - Tunai: centang **Uang Rp … sudah diterima**, lalu ketuk **Sudah sampai**.
-   - QRIS: langsung ketuk **Sudah sampai**.
+   - Transfer (sudah lunas): langsung ketuk **Sudah sampai**.
 8. Di **Profil kurir** (bawah halaman), isi kendaraan, plat, dan nomor HP yang dilihat pelanggan.
 
 Kurir hanya melihat pesanan yang ditugaskan kepadanya, tidak pernah pesanan kurir lain.
@@ -131,6 +131,8 @@ Semua yang bisa dilakukan manajer, ditambah:
 
 **Kurir tidak bisa mengaktifkan lokasi.** Situs harus HTTPS dan izin lokasi browser harus *Izinkan*.
 
-**Pesanan QRIS tidak bisa diterima.** Pembayaran belum lunas. Cek dana masuk, lalu **Tandai lunas**.
+**Pesanan transfer tidak bisa diterima.** Pembayaran belum lunas. Cek bukti dan mutasi rekening, lalu **Tandai lunas**.
+
+**Pilihan Transfer rekening tidak muncul di checkout.** Admin belum mengisi rekening di *Pengaturan Pesan Antar → Pembayaran pesan antar*.
 
 **Salah tugaskan kurir.** Pilih kurir lain lalu **Ganti kurir**, selama pesanan belum diambil.
