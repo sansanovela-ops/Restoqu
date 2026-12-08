@@ -53,7 +53,7 @@ page_header('Pesanan Antar');
     <header class="flex flex-wrap items-center gap-2">
       <h2 class="text-xl font-extrabold text-[#172554]"><?= e($o['no']) ?></h2>
       <span class="inline-block rounded-full px-2.5 py-1 text-xs font-extrabold <?= antar_warna($o['status']) ?>"><?= e(ANTAR_STATUS[$o['status']]) ?></span>
-      <span class="rounded-full px-2.5 py-1 text-xs font-bold <?= $o['status_bayar'] === 'lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' ?>"><?= e(strtoupper($o['metode_bayar'])) ?> · <?= $o['status_bayar'] === 'lunas' ? 'Lunas' : 'Belum bayar' ?></span>
+      <span class="rounded-full px-2.5 py-1 text-xs font-bold <?= $o['status_bayar'] === 'lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' ?>"><?= e($o['metode_bayar'] === 'cod' ? 'COD' : antar_metode_label($o['metode_bayar'])) ?> · <?= $o['status_bayar'] === 'lunas' ? 'Lunas' : ($o['bukti_status'] === 'menunggu' ? 'Cek bukti' : 'Belum bayar') ?></span>
       <span class="ml-auto text-xs text-gray-500"><?= e(date('d/m H:i', strtotime($o['dibuat_at']))) ?></span>
     </header>
     <ul class="mt-3 text-sm">
@@ -63,7 +63,18 @@ page_header('Pesanan Antar');
     <p class="mt-2 text-sm"><b><?= e($o['penerima']) ?></b> · <a class="text-orange-700 underline" href="tel:<?= e($o['telepon']) ?>"><?= e($o['telepon']) ?></a><br><span class="text-gray-600"><?= e($o['alamat']) ?><?= $o['patokan'] !== '' ? ' (' . e($o['patokan']) . ')' : '' ?></span></p>
     <p class="mt-1 text-sm">Total <b><?= e(rupiah($o['total'])) ?></b> · Kurir: <b><?= e($o['nama_kurir'] ?: ($o['user_kurir'] ?: 'belum ditugaskan')) ?></b></p>
     <?php if ($o['alasan'] !== ''): ?><p class="mt-1 text-sm text-red-700">Alasan: <?= e($o['alasan']) ?></p><?php endif; ?>
-    <?php if ($o['metode_bayar'] === 'qris' && $o['status_bayar'] !== 'lunas' && $o['status'] === 'menunggu'): ?><p class="mt-1 text-xs text-amber-800">Menunggu pembayaran QRIS. Terima pesanan setelah dana masuk (tandai lunas).</p><?php endif; ?>
+    <?php if ($o['metode_bayar'] !== 'cod' && $o['status_bayar'] !== 'lunas'): ?>
+      <div class="mt-2 flex items-center gap-3 rounded-2xl <?= $o['bukti_status'] === 'menunggu' ? 'bg-sky-50' : 'bg-amber-50' ?> p-3 text-sm">
+        <?php if ($o['bukti_file']): ?>
+          <a href="<?= e(url('pages/bukti.php?id=' . (int)$o['id'])) ?>" target="_blank" rel="noopener" class="shrink-0" aria-label="Buka bukti transfer <?= e($o['no']) ?>"><img src="<?= e(url('pages/bukti.php?id=' . (int)$o['id'] . '&v=' . strtotime((string)$o['bukti_at']))) ?>" alt="Bukti transfer <?= e($o['no']) ?>" class="h-16 w-16 rounded-xl object-cover ring-1 ring-sky-200"></a>
+        <?php endif; ?>
+        <p class="<?= $o['bukti_status'] === 'menunggu' ? 'text-sky-900' : 'text-amber-900' ?>">
+          <?php if ($o['bukti_status'] === 'menunggu'): ?><b>Bukti transfer masuk</b> <?= e(date('H:i', strtotime((string)$o['bukti_at']))) ?>. Cocokkan dengan mutasi rekening sebesar <b><?= e(rupiah($o['total'])) ?></b>, lalu tandai lunas atau tolak bukti.
+          <?php elseif ($o['bukti_status'] === 'ditolak'): ?>Bukti ditolak (<?= e($o['bukti_catatan']) ?>). Menunggu pelanggan mengunggah ulang.
+          <?php else: ?>Menunggu pelanggan mentransfer <b><?= e(rupiah($o['total'])) ?></b> dan mengunggah bukti.<?php endif; ?>
+        </p>
+      </div>
+    <?php endif; ?>
 
     <?php $doc = antar_print_doc($o, $items); ?>
     <div class="mt-3 flex flex-wrap items-end gap-2 border-t border-orange-50 pt-3">
@@ -79,7 +90,7 @@ page_header('Pesanan Antar');
             </select>
             <button class="rounded-full bg-indigo-600 px-4 py-2 text-sm font-bold text-white"><?= $o['id_kurir'] ? 'Ganti kurir' : 'Tugaskan' ?></button>
           </form>
-        <?php elseif (in_array($a, ['tolak', 'batal'], true)): ?>
+        <?php elseif (in_array($a, ['tolak', 'batal', 'tolak_bukti'], true)): ?>
           <form method="post" class="flex items-center gap-1" onsubmit="return confirm('<?= e(antar_label_aksi($a)) ?> pesanan <?= e($o['no']) ?>?')"><?php csrf_input(); ?><?= $base ?>
             <input name="alasan" required maxlength="200" placeholder="Alasan" class="w-36 rounded-full border border-gray-200 px-3 py-2 text-sm" aria-label="Alasan <?= e(antar_label_aksi($a)) ?>">
             <button class="rounded-full bg-red-50 px-4 py-2 text-sm font-bold text-red-700"><?= e(antar_label_aksi($a)) ?></button>

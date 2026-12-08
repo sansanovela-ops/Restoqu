@@ -20,7 +20,12 @@ const ANTAR_STATUS = [
     'batal'    => 'Dibatalkan',
 ];
 const ANTAR_AKTIF = ['menunggu', 'diterima', 'dimasak', 'siap', 'diambil', 'diantar', 'terkirim'];
-const ANTAR_METODE = ['cod' => 'Bayar di tempat (tunai)', 'qris' => 'QRIS'];
+const ANTAR_METODE = ['cod' => 'Bayar di tempat (tunai)', 'transfer' => 'Transfer rekening'];
+/** Label metode untuk tampilan, termasuk metode lama yang tidak bisa dipilih lagi. */
+const ANTAR_METODE_LABEL = ANTAR_METODE + ['qris' => 'QRIS (lama)'];
+const ANTAR_BUKTI_STATUS = ['' => 'Belum ada bukti', 'menunggu' => 'Bukti menunggu verifikasi', 'diterima' => 'Bukti diterima', 'ditolak' => 'Bukti ditolak'];
+const ANTAR_BUKTI_DIR = __DIR__ . '/../storage/bukti';
+const ANTAR_BUKTI_MAX_BYTES = 5 * 1024 * 1024;
 /** Peran staf yang boleh membuka layar pesan antar restoran. */
 const ANTAR_STAF_RESTO = ['admin', 'manajer', 'kasir', 'dapur'];
 
@@ -40,7 +45,7 @@ const ANTAR_ATURAN = [
     'terkirim'  => [['diantar'], 'terkirim', ['kurir']],
     'selesai'   => [['terkirim'], 'selesai', ['pemilik', 'admin', 'manajer']],
     'batal'     => [['menunggu', 'diterima', 'dimasak', 'siap'], 'batal', ['pemilik', 'admin', 'manajer', 'kasir']],
-    'bayar_demo' => [['menunggu'], null, ['pemilik']],
+    'tolak_bukti' => [['menunggu', 'diterima', 'dimasak', 'siap', 'diambil', 'diantar', 'terkirim'], null, ['admin', 'manajer', 'kasir']],
 ];
 
 // ---------------------------------------------------------------------
@@ -67,7 +72,7 @@ function antar_settings(): array
         'catatan_area' => (string)setting('antar.catatan_area', ''),
         'tax' => (float)antar_dine_setting('tax', 10),
         'rounding' => (int)antar_dine_setting('rounding', 100),
-        'demo_qris' => (bool)antar_dine_setting('demoQris', true),
+        'rekening' => antar_rekening(),
         'nama' => (string)antar_dine_setting('name', 'RESTOQU'),
         // Lokasi restoran & batas jarak antar (0 = tanpa batas). Dipakai untuk peta dan validasi alamat.
         'resto_lat' => is_numeric(setting('antar.resto_lat', '')) ? (float)setting('antar.resto_lat') : null,
@@ -77,6 +82,32 @@ function antar_settings(): array
         'tile_url' => (string)(setting('antar.tile_url', '') ?: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
         'tile_attr' => (string)(setting('antar.tile_attr', '') ?: '&copy; OpenStreetMap'),
     ];
+}
+
+/** Rekening tujuan transfer: [['bank','no','nama'], ...] (maks. 5), diatur di Pengaturan Antar. */
+function antar_rekening(): array
+{
+    $d = json_decode((string)setting('antar.rekening', '[]'), true);
+    $out = [];
+    foreach (is_array($d) ? $d : [] as $r) {
+        if (!is_array($r)) continue;
+        $bank = antar_bersih($r['bank'] ?? '', 40); $no = preg_replace('/[^0-9\- ]/', '', (string)($r['no'] ?? '')); $nama = antar_bersih($r['nama'] ?? '', 60);
+        if ($bank !== '' && $no !== '' && $nama !== '') $out[] = ['bank' => $bank, 'no' => mb_substr($no, 0, 30), 'nama' => $nama];
+    }
+    return array_slice($out, 0, 5);
+}
+
+function antar_metode_label(string $m): string
+{
+    return ANTAR_METODE_LABEL[$m] ?? $m;
+}
+
+/** Metode yang bisa dipilih pelanggan saat ini (transfer hanya bila rekening sudah diisi). */
+function antar_metode_tersedia(): array
+{
+    $m = ANTAR_METODE;
+    if (!antar_rekening()) unset($m['transfer']);
+    return $m;
 }
 
 // ---------------------------------------------------------------------
@@ -452,7 +483,7 @@ function antar_buat(int $pelangganId, array $in): array
         return antar_err('Layanan pesan antar sedang ditutup.');
     }
     $metode = (string)($in['metode'] ?? '');
-    if (!isset(ANTAR_METODE[$metode])) {
+    if (!isset(antar_metode_tersedia()[$metode])) {
         return antar_err('Pilih metode pembayaran.');
     }
     $alamat = alamat_milik($pelangganId, (int)($in['id_alamat'] ?? 0));
@@ -578,12 +609,12 @@ function antar_aksi_tersedia(array $o, array $aktor): array
         if (!in_array($o['status'], $dari, true) || !antar_pihak_boleh($aksi, $o, $aktor)) {
             continue;
         }
-        // Tombol "tandai lunas" hanya untuk QRIS; tunai (COD) dilunasi kurir saat serah terima.
-        if ($aksi === 'lunas' && ($o['status_bayar'] === 'lunas' || $o['metode_bayar'] !== 'qris')) continue;
+        // "Tandai lunas" untuk pembayaran non-tunai; tunai (COD) dilunasi kurir saat serah terima.
+        if ($aksi === 'lunas' && ($o['status_bayar'] === 'lunas' || $o['metode_bayar'] === 'cod')) continue;
+        if ($aksi === 'tolak_bukti' && ($o['status_bayar'] === 'lunas' || ($o['bukti_status'] ?? '') !== 'menunggu')) continue;
         // Saat masih menunggu, staf memakai "Tolak" (bukan "Batalkan").
         if ($aksi === 'batal' && $aktor['tipe'] === 'staf' && $o['status'] === 'menunggu') continue;
-        if ($aksi === 'terima' && $o['metode_bayar'] === 'qris' && $o['status_bayar'] !== 'lunas') continue;
-        if ($aksi === 'bayar_demo' && ($o['metode_bayar'] !== 'qris' || $o['status_bayar'] === 'lunas' || !antar_settings()['demo_qris'])) continue;
+        if ($aksi === 'terima' && $o['metode_bayar'] !== 'cod' && $o['status_bayar'] !== 'lunas') continue;
         if ($aksi === 'batal' && $aktor['tipe'] === 'pelanggan' && ($o['status'] !== 'menunggu' || $o['status_bayar'] === 'lunas')) continue;
         $out[] = $aksi;
     }
@@ -618,8 +649,8 @@ function antar_aksi(int $id, string $aksi, array $aktor, array $p = []): array
 
         switch ($aksi) {
             case 'terima':
-                if ($o['metode_bayar'] === 'qris' && $o['status_bayar'] !== 'lunas') {
-                    return antar_err('Pembayaran QRIS belum lunas.', 409);
+                if ($o['metode_bayar'] !== 'cod' && $o['status_bayar'] !== 'lunas') {
+                    return antar_err('Pembayaran transfer belum diverifikasi. Periksa bukti transfer lalu tandai lunas.', 409);
                 }
                 break;
             case 'tolak':
@@ -668,17 +699,28 @@ function antar_aksi(int $id, string $aksi, array $aktor, array $p = []): array
                 if ($o['status_bayar'] === 'lunas') {
                     return antar_err('Pesanan sudah lunas.', 409);
                 }
-                $set['status_bayar'] = 'lunas';
-                $set['dibayar_at'] = $now;
-                $catatan = 'Pembayaran dikonfirmasi staf';
-                break;
-            case 'bayar_demo':
-                if ($o['metode_bayar'] !== 'qris' || $o['status_bayar'] === 'lunas' || !antar_settings()['demo_qris']) {
-                    return antar_err('Simulasi QRIS tidak tersedia.', 409);
+                if ($o['metode_bayar'] === 'cod') {
+                    return antar_err('Pesanan tunai dilunasi kurir saat serah terima.', 409);
                 }
                 $set['status_bayar'] = 'lunas';
                 $set['dibayar_at'] = $now;
-                $catatan = 'Simulasi QRIS (mode demo)';
+                if ($o['metode_bayar'] === 'transfer') {
+                    $set['bukti_status'] = 'diterima';
+                    $set['bukti_catatan'] = '';
+                }
+                $catatan = $o['metode_bayar'] === 'transfer' ? 'Bukti transfer diverifikasi, lunas' : 'Pembayaran dikonfirmasi staf';
+                break;
+            case 'tolak_bukti':
+                if ($o['status_bayar'] === 'lunas' || ($o['bukti_status'] ?? '') !== 'menunggu') {
+                    return antar_err('Tidak ada bukti transfer yang menunggu verifikasi.', 409);
+                }
+                $alasan = antar_bersih($p['alasan'] ?? '', 200);
+                if ($alasan === '') {
+                    return antar_err('Tuliskan alasan bukti ditolak agar pelanggan bisa mengunggah ulang.');
+                }
+                $set['bukti_status'] = 'ditolak';
+                $set['bukti_catatan'] = $alasan;
+                $catatan = 'Bukti transfer ditolak: ' . $alasan;
                 break;
         }
         if ($ke !== null) {
@@ -694,6 +736,53 @@ function antar_aksi(int $id, string $aksi, array $aktor, array $p = []): array
             [$id, $o['status'], $ke ?? $o['status'], mb_substr($oleh, 0, 60), mb_substr($catatan ?: $aksi, 0, 200), $now]);
         antar_bump_rev();
         return ['ok' => true, 'status' => $ke ?? $o['status']];
+    });
+}
+
+/**
+ * Pelanggan mengunggah bukti transfer. Gambar diperiksa isinya lalu diproses ulang (GD) dan disimpan di
+ * storage/bukti (tidak bisa diakses langsung dari web; ditampilkan lewat pages/bukti.php dengan cek hak akses).
+ */
+function antar_bukti_simpan(int $id, array $aktor, array $file): array
+{
+    if ($aktor['tipe'] !== 'pelanggan') return antar_err('Hanya pelanggan yang bisa mengunggah bukti.', 403);
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return antar_err(in_array($file['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'Ukuran foto terlalu besar (maks. 5 MB).' : 'Pilih foto bukti transfer terlebih dahulu.');
+    }
+    if (($file['size'] ?? 0) > ANTAR_BUKTI_MAX_BYTES) return antar_err('Ukuran foto terlalu besar (maks. 5 MB).');
+    if (!is_uploaded_file($file['tmp_name']) && PHP_SAPI !== 'cli') return antar_err('Unggahan tidak valid.');
+    $info = @getimagesize($file['tmp_name']);
+    $types = [IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng', IMAGETYPE_WEBP => 'imagecreatefromwebp'];
+    if (!$info || !isset($types[$info[2]])) return antar_err('Bukti harus berupa foto/tangkapan layar JPG, PNG, atau WEBP.');
+    if ($info[0] * $info[1] > 40_000_000) return antar_err('Resolusi foto terlalu besar.');
+    if (!function_exists('imagecreatetruecolor')) return antar_err('Ekstensi PHP GD belum aktif di server.', 500);
+
+    return db_tx(function () use ($id, $aktor, $file, $info, $types) {
+        $o = db_one('SELECT * FROM antar_pesanan WHERE id = ? FOR UPDATE', [$id]);
+        if (!$o || !antar_boleh_lihat($o, $aktor)) return antar_err('Pesanan tidak ditemukan.', 404);
+        if ($o['metode_bayar'] !== 'transfer') return antar_err('Pesanan ini tidak dibayar dengan transfer.', 409);
+        if ($o['status_bayar'] === 'lunas') return antar_err('Pembayaran sudah diverifikasi lunas.', 409);
+        if (in_array($o['status'], ['selesai', 'ditolak', 'batal'], true)) return antar_err('Pesanan sudah ditutup.', 409);
+        $src = @$types[$info[2]]($file['tmp_name']);
+        if (!$src) return antar_err('Foto tidak bisa dibaca.');
+        [$w, $h] = [$info[0], $info[1]];
+        $sc = min(1, 1600 / max($w, $h));
+        $tw = max(1, (int)round($w * $sc)); $th = max(1, (int)round($h * $sc));
+        $dst = imagecreatetruecolor($tw, $th);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $tw, $th, $w, $h);
+        if (!is_dir(ANTAR_BUKTI_DIR) && !@mkdir(ANTAR_BUKTI_DIR, 0750, true)) return antar_err('Folder storage/bukti tidak bisa dibuat. Periksa izin folder.', 500);
+        $name = 'b' . (int)$o['id'] . '-' . bin2hex(random_bytes(8)) . '.jpg';
+        $ok = imagejpeg($dst, ANTAR_BUKTI_DIR . '/' . $name, 85);
+        imagedestroy($src); imagedestroy($dst);
+        if (!$ok) return antar_err('Gagal menyimpan bukti. Periksa izin folder storage/bukti.', 500);
+        $now = date('Y-m-d H:i:s');
+        db_exec("UPDATE antar_pesanan SET bukti_file = ?, bukti_at = ?, bukti_status = 'menunggu', bukti_catatan = '', diubah_at = ? WHERE id = ?", [$name, $now, $now, $id]);
+        if (!empty($o['bukti_file']) && $o['bukti_file'] !== $name) @unlink(ANTAR_BUKTI_DIR . '/' . basename($o['bukti_file']));
+        db_exec('INSERT INTO antar_log (id_pesanan, dari, ke, oleh, catatan, waktu) VALUES (?,?,?,?,?,?)',
+            [$id, $o['status'], $o['status'], 'pelanggan', $o['bukti_status'] === 'ditolak' ? 'Bukti transfer diunggah ulang' : 'Bukti transfer diunggah', $now]);
+        antar_bump_rev();
+        return ['ok' => true];
     });
 }
 
@@ -753,7 +842,7 @@ function antar_label_aksi(string $aksi): string
     return [
         'terima' => 'Terima pesanan', 'tolak' => 'Tolak', 'masak' => 'Mulai masak', 'siap' => 'Siap diambil',
         'tugaskan' => 'Tugaskan kurir', 'lunas' => 'Tandai lunas', 'ambil' => 'Ambil di restoran', 'berangkat' => 'Berangkat antar',
-        'terkirim' => 'Sudah sampai', 'selesai' => 'Pesanan diterima', 'batal' => 'Batalkan', 'bayar_demo' => 'Bayar QRIS (simulasi)',
+        'terkirim' => 'Sudah sampai', 'selesai' => 'Pesanan diterima', 'batal' => 'Batalkan', 'tolak_bukti' => 'Tolak bukti transfer',
     ][$aksi] ?? $aksi;
 }
 

@@ -48,8 +48,8 @@ $calc = $cart ? antar_hitung($items, $set) : null;
 pelanggan_header('Checkout', 'menu');
 $bisa = $alamat && $calc && $calc['ok'] && $set['aktif'];
 $judul = fn(int $n, string $ic, string $t) => '<h2 class="mb-3 flex items-center gap-2.5 font-extrabold text-[#172554]"><span class="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-orange-700">' . ikon($ic, 'h-4 w-4') . '</span>' . e($t) . '</h2>';
-$ikonMetode = ['cod' => '💵', 'qris' => '📱'];
-$ketMetode = ['cod' => 'Bayar tunai ke kurir saat pesanan tiba', 'qris' => 'Scan & bayar sekarang, pesanan langsung diproses'];
+$ikonMetode = ['cod' => '💵', 'transfer' => '🏦'];
+$ketMetode = ['cod' => 'Bayar tunai ke kurir saat pesanan tiba', 'transfer' => 'Transfer ke rekening restoran, lalu unggah foto bukti transfer'];
 ?>
 <a href="<?= e(url('pelanggan/index.php')) ?>" class="inline-flex items-center gap-1 text-sm font-bold text-orange-700 hover:underline"><?= ikon('kiri', 'h-4 w-4') ?> Kembali ke menu</a>
 <h1 class="mb-4 mt-1 text-2xl font-extrabold text-[#172554]">Checkout</h1>
@@ -86,7 +86,7 @@ $ketMetode = ['cod' => 'Bayar tunai ke kurir saat pesanan tiba', 'qris' => 'Scan
   <section class="rounded-3xl bg-white p-5 shadow-sm">
     <?= $judul(2, 'dompet', 'Pembayaran') ?>
     <div class="grid gap-2 sm:grid-cols-2">
-      <?php foreach (ANTAR_METODE as $k => $label): ?>
+      <?php foreach (antar_metode_tersedia() as $k => $label): ?>
         <label class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-gray-100 p-3 transition has-[:checked]:border-orange-500 has-[:checked]:bg-orange-50">
           <input type="radio" name="metode" value="<?= e($k) ?>" class="sr-only" <?= $metode === $k ? 'checked' : '' ?>>
           <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-2xl"><?= $ikonMetode[$k] ?? '💳' ?></span>

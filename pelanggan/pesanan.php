@@ -9,10 +9,13 @@ $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $id) {
     if (validate_csrf_token()) {
         $aksi = (string)($_POST['aksi'] ?? '');
-        if (in_array($aksi, ['batal', 'selesai', 'bayar_demo'], true)) {
+        if ($aksi === 'bukti') {
+            $r = antar_bukti_simpan($id, $aktor, $_FILES['bukti'] ?? []);
+            set_flash_message($r['ok'] ? 'success' : 'error', $r['ok'] ? 'Bukti transfer terkirim. Restoran akan memverifikasinya.' : $r['error']);
+        } elseif (in_array($aksi, ['batal', 'selesai'], true)) {
             $r = antar_aksi($id, $aksi, $aktor, ['alasan' => $_POST['alasan'] ?? '']);
             set_flash_message($r['ok'] ? 'success' : 'error', $r['ok'] ? [
-                'batal' => 'Pesanan dibatalkan.', 'selesai' => 'Terima kasih! Pesanan selesai.', 'bayar_demo' => 'Pembayaran QRIS berhasil (simulasi).',
+                'batal' => 'Pesanan dibatalkan.', 'selesai' => 'Terima kasih! Pesanan selesai.',
             ][$aksi] : $r['error']);
         }
     }
@@ -45,6 +48,9 @@ if ($id) {
         'terkirim' => 'Pesanan sudah sampai. Konfirmasi bila sudah diterima.', 'selesai' => 'Pesanan selesai. Terima kasih!',
         'ditolak' => 'Maaf, restoran tidak dapat memproses pesanan ini.', 'batal' => 'Pesanan dibatalkan.',
     ][$o['status']] ?? '';
+    if ($o['status'] === 'menunggu' && $o['metode_bayar'] !== 'cod' && $o['status_bayar'] !== 'lunas') {
+        $pesanStatus = $o['bukti_status'] === 'menunggu' ? 'Bukti transfer terkirim, menunggu verifikasi restoran.' : 'Silakan transfer dan unggah bukti pembayaran.';
+    }
     ?>
     <a href="<?= e(url('pelanggan/pesanan.php')) ?>" class="inline-flex items-center gap-1 text-sm font-bold text-orange-700 hover:underline"><?= ikon('kiri', 'h-4 w-4') ?> Semua pesanan</a>
     <section class="mt-2 overflow-hidden rounded-3xl bg-white shadow-sm">
@@ -54,7 +60,7 @@ if ($id) {
           <?= badge_status($o['status']) ?>
         </div>
         <h1 class="mt-2 text-xl font-extrabold leading-snug md:text-2xl"><?= e($pesanStatus) ?></h1>
-        <p class="mt-1 text-sm text-blue-100"><?= e(ANTAR_METODE[$o['metode_bayar']] ?? $o['metode_bayar']) ?> ·
+        <p class="mt-1 text-sm text-blue-100"><?= e(antar_metode_label($o['metode_bayar'])) ?> ·
           <b class="<?= $o['status_bayar'] === 'lunas' ? 'text-emerald-300' : 'text-amber-300' ?>"><?= $o['status_bayar'] === 'lunas' ? 'Lunas' : 'Belum dibayar' ?></b> · Total <b><?= e(rupiah($o['total'])) ?></b></p>
       </div>
       <div class="p-5">
@@ -73,8 +79,38 @@ if ($id) {
       <?php if (in_array($o['status'], ['ditolak', 'batal'], true) && $o['alasan'] !== ''): ?>
         <p class="mt-4 rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-800">Alasan: <?= e($o['alasan']) ?></p>
       <?php endif; ?>
-      <?php if ($o['metode_bayar'] === 'qris' && $o['status_bayar'] !== 'lunas' && $o['status'] === 'menunggu'): ?>
-        <p class="mt-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">Selesaikan pembayaran QRIS sebesar <b><?= e(rupiah($o['total'])) ?></b>. Restoran memproses pesanan setelah pembayaran terkonfirmasi.</p>
+      <?php if ($o['metode_bayar'] !== 'cod' && $o['status_bayar'] !== 'lunas' && !in_array($o['status'], ['selesai', 'ditolak', 'batal'], true)):
+          $rek = antar_rekening(); $bs = (string)$o['bukti_status']; ?>
+        <section class="mt-4 rounded-2xl border-2 <?= $bs === 'ditolak' ? 'border-red-200 bg-red-50' : ($bs === 'menunggu' ? 'border-sky-200 bg-sky-50' : 'border-orange-200 bg-orange-50') ?> p-4" aria-label="Pembayaran transfer">
+          <?php if ($bs === 'menunggu'): ?>
+            <h2 class="font-extrabold text-sky-900">Bukti transfer sedang diperiksa</h2>
+            <p class="mt-1 text-sm text-sky-900">Restoran mencocokkan bukti Anda dengan mutasi rekening. Pesanan diproses setelah pembayaran dinyatakan lunas.</p>
+          <?php else: ?>
+            <h2 class="font-extrabold text-[#172554]"><?= $bs === 'ditolak' ? 'Bukti transfer ditolak, unggah ulang' : 'Transfer lalu unggah bukti' ?></h2>
+            <?php if ($bs === 'ditolak'): ?><p class="mt-1 text-sm font-semibold text-red-800">Alasan: <?= e($o['bukti_catatan']) ?></p><?php endif; ?>
+            <p class="mt-1 text-sm text-gray-700">Transfer tepat <b class="text-lg text-gray-900"><?= e(rupiah($o['total'])) ?></b> ke salah satu rekening berikut:</p>
+          <?php endif; ?>
+          <?php if ($bs !== 'menunggu'): ?>
+          <ul class="mt-3 space-y-2">
+            <?php foreach ($rek as $r): ?>
+              <li class="flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-lg" aria-hidden="true">🏦</span>
+                <span class="min-w-0 flex-1 text-sm"><b><?= e($r['bank']) ?></b> · a.n. <?= e($r['nama']) ?><br><span class="font-mono text-base font-bold tracking-wide" data-rek><?= e($r['no']) ?></span></span>
+                <button type="button" class="rounded-full bg-gray-100 px-3 py-2 text-xs font-bold" data-salin="<?= e(preg_replace('/\D/', '', $r['no'])) ?>">Salin</button>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+          <?php endif; ?>
+          <?php if ($o['bukti_file']): ?>
+            <a href="<?= e(url('pages/bukti.php?id=' . (int)$o['id'])) ?>" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[#172554] underline"><img src="<?= e(url('pages/bukti.php?id=' . (int)$o['id'] . '&v=' . strtotime((string)$o['bukti_at']))) ?>" alt="Bukti transfer yang diunggah" class="h-12 w-12 rounded-lg object-cover"> Lihat bukti yang dikirim</a>
+          <?php endif; ?>
+          <form method="post" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-2"><?php csrf_input(); ?>
+            <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="aksi" value="bukti">
+            <label class="btn <?= $bs === 'menunggu' ? 'btn-g' : 'btn-o' ?> cursor-pointer"><?= ikon('plus', 'h-4 w-4') ?> <span><?= $o['bukti_file'] ? 'Ganti foto bukti' : 'Unggah foto bukti transfer' ?></span>
+              <input type="file" name="bukti" accept="image/jpeg,image/png,image/webp" required class="sr-only" onchange="this.form.submit()"></label>
+            <span class="text-xs text-gray-500">Foto atau tangkapan layar, JPG/PNG/WEBP, maks. 5 MB.</span>
+          </form>
+        </section>
       <?php endif; ?>
 
       <?php if ($o['id_kurir'] && in_array($o['status'], ['diterima', 'dimasak', 'siap', 'diambil', 'diantar', 'terkirim'], true)): ?>
@@ -96,11 +132,8 @@ if ($id) {
         </div>
       <?php endif; ?>
 
-      <?php if (array_intersect(['bayar_demo', 'selesai', 'batal'], $aksi)): ?>
+      <?php if (array_intersect(['selesai', 'batal'], $aksi)): ?>
       <div class="mt-4 flex flex-wrap gap-2">
-        <?php if (in_array('bayar_demo', $aksi, true)): ?>
-          <form method="post"><?php csrf_input(); ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="aksi" value="bayar_demo"><button class="btn btn-o">Bayar QRIS (simulasi demo)</button></form>
-        <?php endif; ?>
         <?php if (in_array('selesai', $aksi, true)): ?>
           <form method="post"><?php csrf_input(); ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="aksi" value="selesai"><button class="btn btn-o">✅ Pesanan sudah saya terima</button></form>
         <?php endif; ?>
@@ -140,6 +173,7 @@ if ($id) {
     </section>
     <?php
     $js = in_array($o['status'], ANTAR_AKTIF, true) ? antar_poll_js(5000) : '';
+    $js .= '<script>document.querySelectorAll("[data-salin]").forEach(function(b){b.addEventListener("click",function(){var t=b.dataset.salin;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Tersalin";setTimeout(function(){b.textContent="Salin"},1500)}).catch(function(){prompt("Salin nomor rekening:",t)})})});</script>';
     if (in_array($o['status'], ['diambil', 'diantar'], true)) {
         $js .= antar_peta_assets() . '<script>(function(){var o=' . json_encode(antar_peta_opsi() + ['id' => $id], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . ';
 var info=document.getElementById("lacak-info");

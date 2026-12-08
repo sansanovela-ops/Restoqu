@@ -34,6 +34,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             antar_bump_rev();
             if (!isset($_SESSION['flash_message'])) set_flash_message('success', 'Pengaturan pesan antar disimpan.');
         }
+    } elseif ($op === 'rekening') {
+        $rows = [];
+        $bad = false;
+        foreach ((array)($_POST['rek'] ?? []) as $r) {
+            if (!is_array($r)) continue;
+            $bank = antar_bersih($r['bank'] ?? '', 40); $no = trim((string)($r['no'] ?? '')); $nama = antar_bersih($r['nama'] ?? '', 60);
+            if ($bank === '' && $no === '' && $nama === '') continue;
+            if ($bank === '' || $nama === '' || !preg_match('/^[0-9][0-9 \-]{4,29}$/', $no)) { $bad = true; continue; }
+            $rows[] = ['bank' => $bank, 'no' => $no, 'nama' => $nama];
+        }
+        setting_set('antar.rekening', json_encode(array_slice($rows, 0, 5), JSON_UNESCAPED_UNICODE), 'antar');
+        audit_log('antar:rekening', 'pengaturan', 'antar', ['jumlah' => count($rows)]);
+        set_flash_message($bad ? 'error' : 'success', $bad ? 'Sebagian baris tidak disimpan: isi nama bank, nomor rekening (angka), dan atas nama.' : (count($rows) ? 'Rekening transfer disimpan.' : 'Rekening dikosongkan: pelanggan hanya bisa membayar tunai (COD).'));
     } elseif ($op === 'kurir') {
         $id = (string)($_POST['id_user'] ?? '');
         if (!db_val("SELECT COUNT(*) FROM user WHERE id_user = ? AND LOWER(akses) = 'kurir'", [$id])) {
@@ -78,8 +91,26 @@ $inp = 'mt-1 w-full rounded-2xl border border-gray-200 px-3 py-2.5';
           <label class="text-sm font-bold">Atribusi<input name="tile_attr" value="<?= e(setting('antar.tile_attr', '')) ?>" placeholder="&copy; OpenStreetMap" class="<?= $inp ?>"></label>
         </div></details>
     </fieldset>
-    <p class="text-sm text-gray-600 sm:col-span-2">Pajak (<?= e((string)$set['tax']) ?>%), pembulatan (Rp <?= (int)$set['rounding'] ?>), nama restoran, dan simulasi QRIS (<?= $set['demo_qris'] ? 'AKTIF' : 'nonaktif' ?>) mengikuti pengaturan di layar <a class="font-bold text-orange-700 underline" href="<?= e(url('index.php#/admin')) ?>">Admin dine-in</a>. Menu & harga juga dikelola di sana dan berlaku untuk pesan antar.</p>
+    <p class="text-sm text-gray-600 sm:col-span-2">Pajak (<?= e((string)$set['tax']) ?>%) dan pembulatan (Rp <?= (int)$set['rounding'] ?>) mengikuti pengaturan di layar <a class="font-bold text-orange-700 underline" href="<?= e(url('index.php#/admin')) ?>">Admin dine-in</a>. Menu & harga juga dikelola di sana dan berlaku untuk pesan antar.</p>
     <button class="rounded-full bg-green-600 px-5 py-3 font-extrabold text-white sm:col-span-2">Simpan pengaturan</button>
+  </form>
+</section>
+
+<section class="mb-6 rounded-3xl bg-white p-6">
+  <h2 class="text-lg font-extrabold text-[#172554]">🏦 Pembayaran pesan antar</h2>
+  <p class="mb-4 text-sm text-gray-600">Pelanggan bisa memilih <b>bayar di tempat (COD)</b> atau <b>transfer rekening</b>. Transfer hanya muncul di checkout bila minimal satu rekening diisi. Setelah transfer, pelanggan mengunggah foto bukti; kasir mencocokkan dengan mutasi lalu menekan <b>Tandai lunas</b> atau <b>Tolak bukti</b>.</p>
+  <form method="post" class="space-y-3"><?php csrf_input(); ?><input type="hidden" name="op" value="rekening">
+    <?php $rek = $set['rekening']; for ($i = 0; $i < 5; $i++): $r = $rek[$i] ?? ['bank' => '', 'no' => '', 'nama' => '']; ?>
+      <div class="grid gap-2 sm:grid-cols-[1fr_1.2fr_1.4fr] <?= $i >= max(2, count($rek) + 1) ? 'hidden' : '' ?>" data-rek-row>
+        <label class="text-xs font-bold">Bank / e-wallet<input name="rek[<?= $i ?>][bank]" maxlength="40" value="<?= e($r['bank']) ?>" placeholder="BCA" class="<?= $inp ?>"></label>
+        <label class="text-xs font-bold">Nomor rekening<input name="rek[<?= $i ?>][no]" maxlength="30" inputmode="numeric" value="<?= e($r['no']) ?>" placeholder="1234567890" class="<?= $inp ?>"></label>
+        <label class="text-xs font-bold">Atas nama<input name="rek[<?= $i ?>][nama]" maxlength="60" value="<?= e($r['nama']) ?>" placeholder="PT Restoran Kita" class="<?= $inp ?>"></label>
+      </div>
+    <?php endfor; ?>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="rounded-full bg-gray-100 px-4 py-2 text-sm font-bold" onclick="var h=document.querySelector('[data-rek-row].hidden');if(h)h.classList.remove('hidden');else this.disabled=true">+ Tambah rekening</button>
+      <button class="rounded-full bg-green-600 px-5 py-2 text-sm font-extrabold text-white">Simpan rekening</button>
+    </div>
   </form>
 </section>
 

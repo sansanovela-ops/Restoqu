@@ -169,21 +169,59 @@ test('alur lengkap COD: kasir → dapur → kurir → pelanggan', function () us
     eq(array_column(antar_logs($id), 'ke'), ['menunggu', 'diterima', 'dimasak', 'dimasak', 'siap', 'diambil', 'diantar', 'terkirim', 'selesai'], 'riwayat status lengkap');
 });
 
-test('QRIS: restoran tidak bisa menerima sebelum lunas; simulasi bayar hanya pemilik', function () use ($kasir) {
+function gambar_uji(): string
+{
+    $f = tempnam(sys_get_temp_dir(), 'rqb') . '.png';
+    $im = imagecreatetruecolor(320, 200);
+    imagefill($im, 0, 0, imagecolorallocate($im, 30, 120, 200));
+    imagepng($im, $f);
+    imagedestroy($im);
+    return $f;
+}
+
+test('Transfer: rekening wajib, bukti diunggah pemilik, kasir verifikasi atau tolak', function () use ($kasir) {
     $p = pelanggan('081300000020', 'Dodi');
     $q = pelanggan('081300000021', 'Eka');
-    $id = pesan($p, 'qris');
+    setting_set('antar.rekening', '[]', 'antar');
+    $r = antar_buat($p['id'], ['items' => [['menu' => 'm1', 'qty' => 1]], 'id_alamat' => $p['alamat'], 'metode' => 'transfer']);
+    check(!$r['ok'], 'transfer tidak bisa dipilih bila rekening belum diisi');
+    $r = antar_buat($p['id'], ['items' => [['menu' => 'm1', 'qty' => 1]], 'id_alamat' => $p['alamat'], 'metode' => 'qris']);
+    check(!$r['ok'], 'QRIS tidak lagi tersedia untuk pesan antar');
+    setting_set('antar.rekening', json_encode([['bank' => 'BCA', 'no' => '1234567890', 'nama' => 'Resto Uji']]), 'antar');
+    eq(array_keys(antar_metode_tersedia()), ['cod', 'transfer'], 'metode: COD dan transfer');
+    $id = pesan($p, 'transfer');
     $r = aksi($id, 'terima', $kasir);
     check(!$r['ok'] && $r['code'] === 409, 'terima sebelum lunas ditolak');
-    eq(aksi($id, 'bayar_demo', $q)['code'] ?? null, 404, 'pelanggan lain tidak bisa membayar/melihat');
-    check(aksi($id, 'bayar_demo', $p)['ok'], 'pemilik bayar QRIS simulasi');
-    check(!aksi($id, 'bayar_demo', $p)['ok'], 'tidak bisa bayar dua kali');
+    eq(antar_aksi_tersedia(antar_get($id), $kasir), ['tolak', 'lunas'], 'belum ada bukti: kasir hanya bisa tolak / tandai lunas');
+
+    $img = gambar_uji();
+    $file = ['error' => UPLOAD_ERR_OK, 'size' => filesize($img), 'tmp_name' => $img];
+    eq(antar_bukti_simpan($id, $q, $file)['code'] ?? null, 404, 'pelanggan lain tidak bisa mengunggah bukti');
+    eq(antar_bukti_simpan($id, $kasir, $file)['code'] ?? null, 403, 'staf tidak mengunggah bukti atas nama pelanggan');
+    $palsu = tempnam(sys_get_temp_dir(), 'rqx'); file_put_contents($palsu, '<?php echo 1;');
+    check(!antar_bukti_simpan($id, $p, ['error' => UPLOAD_ERR_OK, 'size' => 13, 'tmp_name' => $palsu])['ok'], 'file bukan gambar ditolak');
+    check(antar_bukti_simpan($id, $p, $file)['ok'], 'pemilik mengunggah bukti');
+    $o = antar_get($id);
+    eq($o['bukti_status'], 'menunggu', 'bukti menunggu verifikasi');
+    check(is_file(ANTAR_BUKTI_DIR . '/' . $o['bukti_file']), 'file bukti tersimpan di storage/bukti');
+    eq(getimagesize(ANTAR_BUKTI_DIR . '/' . $o['bukti_file'])[2], IMAGETYPE_JPEG, 'bukti diproses ulang menjadi JPEG');
+    eq(antar_aksi_tersedia($o, $kasir), ['tolak', 'lunas', 'tolak_bukti'], 'ada bukti: kasir bisa tandai lunas / tolak bukti');
+
+    check(!aksi($id, 'tolak_bukti', $kasir)['ok'], 'tolak bukti wajib alasan');
+    check(aksi($id, 'tolak_bukti', $kasir, ['alasan' => 'Nominal kurang'])['ok'], 'kasir menolak bukti');
+    $o = antar_get($id);
+    eq([$o['bukti_status'], $o['bukti_catatan'], $o['status_bayar']], ['ditolak', 'Nominal kurang', 'belum'], 'bukti ditolak, belum lunas');
+    $lama = $o['bukti_file'];
+    check(antar_bukti_simpan($id, $p, $file)['ok'], 'pelanggan mengunggah ulang');
+    check(!is_file(ANTAR_BUKTI_DIR . '/' . $lama), 'file bukti lama dihapus');
+    check(aksi($id, 'lunas', $kasir)['ok'], 'kasir menandai lunas');
+    $o = antar_get($id);
+    eq([$o['status_bayar'], $o['bukti_status']], ['lunas', 'diterima'], 'lunas & bukti diterima');
+    eq(antar_bukti_simpan($id, $p, $file)['code'] ?? null, 409, 'tidak bisa unggah lagi setelah lunas');
+    check(!aksi($id, 'batal', $p)['ok'], 'pelanggan tidak bisa membatalkan pesanan yang sudah dibayar');
     check(aksi($id, 'terima', $kasir)['ok'], 'setelah lunas, kasir bisa menerima');
-    $id2 = pesan($p, 'qris');
-    check(aksi($id2, 'lunas', $kasir)['ok'], 'kasir bisa menandai lunas (konfirmasi manual)');
-    eq(db_val('SELECT status_bayar FROM antar_pesanan WHERE id = ?', [$id2]), 'lunas', 'lunas manual');
-    $r = aksi($id2, 'batal', $p);
-    check(!$r['ok'], 'pelanggan tidak bisa membatalkan pesanan yang sudah dibayar');
+    eq(aksi(pesan($p), 'lunas', $kasir)['ok'], false, 'COD tidak bisa ditandai lunas oleh kasir');
+    @unlink(ANTAR_BUKTI_DIR . '/' . $o['bukti_file']); @unlink($img); @unlink($palsu);
 });
 
 test('RBAC: setiap peran hanya bisa aksi miliknya', function () use ($admin, $kasir, $dapur, $host, $kurirA, $kurirB) {
@@ -245,10 +283,10 @@ test('aksi tersedia (tombol) sesuai peran & status', function () use ($kasir, $d
     $id = pesan($p);
     $o = antar_get($id);
     eq(antar_aksi_tersedia($o, $kasir), ['terima', 'tolak'], 'tombol kasir saat menunggu (COD)');
-    $q = antar_get(pesan($p, 'qris'));
-    eq(antar_aksi_tersedia($q, $kasir), ['tolak', 'lunas'], 'QRIS belum lunas: kasir hanya bisa tolak / tandai lunas');
+    $q = antar_get(pesan($p, 'transfer'));
+    eq(antar_aksi_tersedia($q, $kasir), ['tolak', 'lunas'], 'transfer belum lunas: kasir hanya bisa tolak / tandai lunas');
     aksi((int)$q['id'], 'lunas', $kasir);
-    eq(antar_aksi_tersedia(antar_get((int)$q['id']), $kasir), ['terima', 'tolak'], 'QRIS lunas: bisa diterima');
+    eq(antar_aksi_tersedia(antar_get((int)$q['id']), $kasir), ['terima', 'tolak'], 'transfer lunas: bisa diterima');
     eq(antar_aksi_tersedia($o, $dapur), [], 'dapur belum punya tombol saat menunggu');
     eq(antar_aksi_tersedia($o, $p), ['batal'], 'pelanggan COD hanya bisa batal');
     eq(antar_aksi_tersedia($o, $kurirA), [], 'kurir tidak punya tombol untuk pesanan orang lain');

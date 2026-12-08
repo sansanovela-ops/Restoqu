@@ -269,4 +269,13 @@ return [
         ) {ENGINE}');
         $log[] = '  + tabel menu_foto';
     },
+    '005_bukti_transfer' => function (array &$log) {
+        mg_add_col('antar_pesanan', 'bukti_file', 'VARCHAR(80) NULL AFTER status_bayar', $log);
+        mg_add_col('antar_pesanan', 'bukti_at', 'DATETIME NULL AFTER bukti_file', $log);
+        mg_add_col('antar_pesanan', 'bukti_status', 'VARCHAR(10) NOT NULL DEFAULT "" AFTER bukti_at', $log);
+        mg_add_col('antar_pesanan', 'bukti_catatan', 'VARCHAR(200) NOT NULL DEFAULT "" AFTER bukti_status', $log);
+        // Pesan antar kini hanya tunai (COD) dan transfer rekening; pesanan QRIS lama diperlakukan sebagai transfer.
+        mg_exec("UPDATE antar_pesanan SET metode_bayar = 'transfer' WHERE metode_bayar = 'qris'");
+        $log[] = '  ~ metode qris lama -> transfer';
+    },
 ];

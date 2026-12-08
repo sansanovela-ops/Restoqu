@@ -129,7 +129,7 @@ $card = fn($l, $v, $s = '') => '<div class="rounded-3xl bg-white p-5 shadow-sm">
 </div>
 <div class="mt-5 grid gap-5 lg:grid-cols-3">
   <div class="rounded-3xl bg-white p-5 shadow-sm"><h3 class="mb-2 font-extrabold text-[#172554]">Metode bayar</h3>
-    <?php foreach ($antarMetode as $m): ?><div class="flex justify-between text-sm"><span><?= e(ANTAR_METODE[$m['metode_bayar']] ?? $m['metode_bayar']) ?> (<?= (int)$m['n'] ?>)</span><b><?= e(rupiah($m['total'])) ?></b></div><?php endforeach; ?>
+    <?php foreach ($antarMetode as $m): ?><div class="flex justify-between text-sm"><span><?= e(antar_metode_label($m['metode_bayar'])) ?> (<?= (int)$m['n'] ?>)</span><b><?= e(rupiah($m['total'])) ?></b></div><?php endforeach; ?>
     <?php if (!$antarMetode): ?><p class="text-sm text-gray-500">Belum ada.</p><?php endif; ?></div>
   <div class="rounded-3xl bg-white p-5 shadow-sm"><h3 class="mb-2 font-extrabold text-[#172554]">Status pesanan (dibuat di rentang ini)</h3>
     <?php foreach ($antarStatus as $m): ?><div class="flex justify-between text-sm"><span><?= e(ANTAR_STATUS[$m['status']] ?? $m['status']) ?></span><b><?= (int)$m['n'] ?></b></div><?php endforeach; ?>

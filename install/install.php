@@ -82,6 +82,10 @@ function install_run(string $data = 'kosong', ?string $adminPassword = null, ?ca
         $pwDemo = $cred[1] ?? $adminPassword;
         if ($pwDemo) {
             $demo = install_demo_accounts($pwDemo);
+            if ((string)setting('antar.rekening', '') === '') {
+                // Rekening contoh agar pilihan transfer muncul di mode demo. Ganti di Pengaturan > Antar & Kurir.
+                setting_set('antar.rekening', json_encode([['bank' => 'BCA', 'no' => '1234567890', 'nama' => 'RESTOQU Demo']]), 'antar');
+            }
             if ($demo) {
                 $m = 'Akun demo dibuat (password sama dengan admin): ' . implode(', ', $demo);
                 $log[] = $m;

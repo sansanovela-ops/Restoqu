@@ -43,7 +43,7 @@ pelanggan_header('Menu', 'menu');
     <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5"><?= ikon('motor', 'h-4 w-4') ?> Ongkir <?= e(rupiah($set['ongkir'])) ?></span>
     <?php if ($set['min_order']): ?><span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5"><?= ikon('keranjang', 'h-4 w-4') ?> Min. <?= e(rupiah($set['min_order'])) ?></span><?php endif; ?>
     <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5"><?= ikon('pin', 'h-4 w-4') ?> Lacak kurir live</span>
-    <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">💵 Tunai · QRIS</span>
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">💵 <?= isset(antar_metode_tersedia()['transfer']) ? 'Tunai · Transfer' : 'Bayar tunai' ?></span>
   </div>
   <?php if ($set['catatan_area'] !== ''): ?><p class="relative mt-3 text-sm text-blue-100"><?= e($set['catatan_area']) ?></p><?php endif; ?>
 </section>
